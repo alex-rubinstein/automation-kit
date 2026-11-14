@@ -13,3 +13,5 @@ Format: `[source] what happened`. Source is skill, agent or code.
 8. [code] No standard way for an automation to choose between a real and a fake integration (`run(ctx)` receives only ctx); `get_mailbox(settings)` was invented in the spec for classify_emails.
 9. [skill] spec template has no section for `handlers`, `run` and helper functions, so the contract for the parts tests need to reach (run, handlers, mailbox) had to be added as 3.6; the template also has no place for fixed texts per language.
 10. [skill] spec template says "no TBD", but a filled spec for a 30-case automation is close to the 200-line limit for Markdown files (template itself is 146 lines).
+11. [skill] build-automation says "wait for an explicit yes", but a spec of this size needed two review rounds (7 changes) and kept hitting the 200-line Markdown limit; the skill gives no advice to move tables of cases to a separate file.
+12. [code] To check: a dry run stores its actions in the same database (status `ready`), so a later live run of the same item may execute the stale dry-run payload (what was stored is what runs). Core guard logic, not changed; see the final report.
