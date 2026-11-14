@@ -32,12 +32,26 @@ def test_sample_input_proposes_at_least_one_action(world):
     assert world.store.list_actions() != []
 
 
-def test_dry_run_executes_nothing_even_when_approved(world):
+def test_dry_run_executes_nothing_and_leaves_nothing_behind(world):
     ctx = world.process(dry_run=True)
-    world.approve_all()
     ctx.gate.execute_approved()
 
     assert world.executed == []
+    assert {action["status"] for action in world.store.list_actions()} == {"simulated"}
+    assert approvals.list_pending(world.store) == []  # a preview cannot be approved
+
+    world.process()  # the same input in a real run starts from scratch
+    assert [a for a in world.store.list_actions() if a["status"] != "simulated"] != []
+
+
+def test_dry_run_does_not_execute_what_was_approved_in_a_real_run(world):
+    world.process()
+    world.approve_all()
+    before = list(world.executed)
+
+    world.context(dry_run=True).gate.execute_approved()
+
+    assert world.executed == before
 
 
 def test_nothing_risky_runs_before_a_human_approves(world):

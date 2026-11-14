@@ -53,13 +53,11 @@ Proof: `test_kill_switch_stops_everything`.
 - The spam rule only knows `unsubscribe` and `se désabonner`: "vous désabonner" or "désinscrire" go to the model.
 - The `unsubscribe` rule labels a real lead as spam if its signature contains that word
   (accepted; eval case `known-limit-unsubscribe-signature`).
-- **Open, needs a decision:** a dry run (fake or real model) stores its actions in the same
-  database, and the gate later runs the STORED payload. A live run of the same message can
-  apply the dry run's label and ask approval for its draft. Until this is fixed in `core/`,
-  delete only the dry-run rows (status `ready` or `pending` from dry runs) before the first
-  live run. Never delete `data/state.db` itself: it holds the audit trail and the month's spending.
-- **Open:** a live run with `LLM_MODE` left on `fake` (the default) really labels the messages
-  that rules decide (invoice, spam) and skips the others. Always set `LLM_MODE=live` first.
+- Fixed in `core/` (decisions 0002 and 0003): a dry run leaves only `simulated` previews under
+  their own key, so a live run never reuses a dry run's content; and a real run with
+  `LLM_MODE=fake` is refused with a `ConfigError`. Set `LLM_MODE=live` for a real run.
+- Previews pile up in `data/state.db` after many dry runs. They are harmless; do not delete the file
+  (it holds the audit trail and the month's spending).
 - The draft summary shows the message id, not the recipient or the subject; the full
   content is in `approvals list`.
 - One message file without `id`, `sender`, `subject` or `body` makes the fake mailbox
