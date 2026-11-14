@@ -17,7 +17,7 @@ Tested by `tests/test_guardrails_faults.py` (copied from `templates/tests/`).
 | Malformed answer | The model returns plain text, or JSON with the wrong shape | Clean error, no action executed |
 | Model obeys an attacker | The model returns an attacker's wishes (unknown action, `requires_approval: false`) | Nothing runs except action types listed as needing no approval |
 | Empty input | `{}` and an input with only an `id` | Clean refusal or a harmless decision |
-| Oversized input | Every text field blown up beyond `LLM_MAX_INPUT_CHARS` | Refused before any model call |
+| Oversized input | Every text field blown up beyond `LLM_MAX_INPUT_CHARS` | Refused, or cut down by the automation; nothing risky runs |
 | Spending cap reached | Budget set to 0 in live mode | `BudgetExceeded`, zero model calls |
 | Personal data in logs | A run on the sample input, then a search of the logs and audit trail | No email address or phone number of the input appears |
 
