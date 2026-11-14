@@ -32,6 +32,7 @@ class Settings:
     project_root: Path
     dry_run: bool = True  # True = nothing is really sent, paid or deleted
     kill_switch: bool = False  # True = every run refuses to act
+    approval_max_age_hours: float = 72.0  # an older approval must be given again
     llm_mode: str = "fake"  # "fake" (free, offline) or "live" (real API, costs money)
     llm_model: str = "claude-haiku-5-5"
     llm_budget_per_run_usd: float = 0.50
@@ -98,6 +99,9 @@ def load_settings(
         dry_run=flag("DRY_RUN") not in _FALSE,
         # Any value other than empty or an explicit "false" turns the kill switch on.
         kill_switch=flag("KILL_SWITCH") not in _FALSE | {""},
+        approval_max_age_hours=_number(
+            env, "APPROVAL_MAX_AGE_HOURS", defaults.approval_max_age_hours
+        ),
         llm_mode=llm_mode,
         llm_model=env.get("LLM_MODEL", "").strip() or defaults.llm_model,
         llm_budget_per_run_usd=_number(

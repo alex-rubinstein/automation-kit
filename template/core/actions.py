@@ -23,6 +23,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
 from core import killswitch
@@ -169,6 +170,15 @@ class Gate:
         """Why an approval must not be trusted any more ("" when it is fine)."""
         if row["approved_hash"] != fingerprint(row):
             return "content changed after approval"
+        # An approval does not last forever: an email approved months ago during
+        # tests must not leave the day someone switches dry run off.
+        max_age = timedelta(hours=self.settings.approval_max_age_hours)
+        try:
+            age = datetime.now(UTC) - datetime.fromisoformat(row["decided_at"])
+        except (TypeError, ValueError):
+            return "approval date unreadable"
+        if age > max_age:
+            return f"approved more than {max_age.total_seconds() / 3600:g} hours ago"
         return ""
 
     def _report(self, row: dict, outcome: Outcome, detail: str = "") -> Result:

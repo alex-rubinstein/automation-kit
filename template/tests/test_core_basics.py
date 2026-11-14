@@ -102,6 +102,7 @@ def test_defaults_are_the_safe_ones(tmp_path):
     assert settings.dry_run is True
     assert settings.kill_switch is False
     assert settings.llm_mode == "fake"
+    assert settings.approval_max_age_hours == 72
 
 
 @pytest.mark.parametrize("value", ["true", "TRUE", "yes", "", "flase", "maybe"])

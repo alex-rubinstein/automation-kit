@@ -219,3 +219,29 @@ def test_approver_sees_the_full_content_not_only_the_summary(store, live):
     gate.execute(Action("send_email", {"to": "someone@else.example"}, "k1", "Reply to msg-42"))
 
     assert "someone@else.example" in approvals.digest(store)
+
+
+def test_old_approval_expires_and_must_be_given_again(store, live):
+    gate, sent = make_gate(store, live)
+    pending = gate.execute(action())
+    approvals.approve(store, pending.action_id, by="Alex")
+    store.conn.execute("UPDATE actions SET decided_at = '2026-01-01T00:00:00+00:00'")
+
+    results = gate.execute_approved()
+
+    assert sent == []
+    assert [r.outcome for r in results] == [Outcome.PENDING]
+    assert "hours ago" in results[0].detail
+
+    approvals.approve(store, pending.action_id, by="Alex")  # a fresh approval works
+    assert [r.outcome for r in gate.execute_approved()] == [Outcome.EXECUTED]
+
+
+def test_approval_with_unreadable_date_is_not_trusted(store, live):
+    gate, sent = make_gate(store, live)
+    pending = gate.execute(action())
+    approvals.approve(store, pending.action_id, by="Alex")
+    store.conn.execute("UPDATE actions SET decided_at = NULL")
+
+    assert [r.outcome for r in gate.execute_approved()] == [Outcome.PENDING]
+    assert sent == []
