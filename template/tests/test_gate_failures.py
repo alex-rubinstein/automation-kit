@@ -8,12 +8,19 @@ from __future__ import annotations
 
 import pytest
 
-from core import approvals
+from core import approvals, killswitch
 from core.actions import Action, Gate, Outcome
 
 
 def action(key="k1", body="Hello", type="send_email"):
     return Action(type=type, payload={"body": body}, idempotency_key=key, summary="Send msg")
+
+
+def leave_ready_action(store, live):
+    """A live run stopped by the kill switch leaves its no-approval action as "ready"."""
+    killswitch.stop(live)
+    make_gate(store, live, requires_approval=False)[0].execute(action())
+    killswitch.resume(live)
 
 
 def make_gate(store, settings, requires_approval=True, handler=None, automation="test"):
@@ -25,8 +32,7 @@ def make_gate(store, settings, requires_approval=True, handler=None, automation=
 
 
 def test_rejected_action_never_executes_even_if_the_rule_is_loosened(store, settings, live):
-    loose, _ = make_gate(store, settings, requires_approval=False)
-    loose.execute(action())  # stored as "ready" (rule was loose at that time)
+    leave_ready_action(store, live)  # the rule was loose at that time
     strict, _ = make_gate(store, live, requires_approval=True)
     pending = strict.execute(action())  # rule tightened: now waits for a human
     approvals.reject(store, pending.action_id, by="Alex")
@@ -39,8 +45,7 @@ def test_rejected_action_never_executes_even_if_the_rule_is_loosened(store, sett
 
 
 def test_pending_action_created_as_ready_never_executes_without_approval(store, settings, live):
-    loose, _ = make_gate(store, settings, requires_approval=False)
-    loose.execute(action())  # stored as "ready"
+    leave_ready_action(store, live)  # the rule was loose at that time
     strict, _ = make_gate(store, live, requires_approval=True)
     strict.execute(action())  # moved to "pending"
 

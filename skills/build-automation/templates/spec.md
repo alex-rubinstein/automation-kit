@@ -135,7 +135,7 @@ Cover every decision value, every action type, and every row of section 4.
 | A2 | newsletter | `classify` → `{"category": "other"}` | `{"category": "other"}` | `apply_label` → executed |
 | A3 | empty body | none (no model call) | raises `ValueError` | none |
 | A4 | A1 processed twice | as A1 | as A1 | same two actions, none duplicated |
-| A5 | A1 with `dry_run=True` | as A1 | as A1 | nothing executed |
+| A5 | A1 with `dry_run=True` | as A1 | as A1 | nothing executed; both stored as `simulated` previews |
 
 ## 8. Out of scope
 

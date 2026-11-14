@@ -379,6 +379,11 @@ coming from an email or a model cannot switch it off. (Changed in Phase 2.)
 4. `DRY_RUN` on? → log "would do", stop.
 5. Execute through the integration, record the result in the audit log.
 
+Added after the review of `classify_emails`: in a dry run a new action is stored only as a
+preview (status `simulated`, key `<key>#dry-run:<run id>`). A preview cannot be approved or
+executed and does not use up the real key, so a dry run never leaves executable state
+(guard `dry_run_leaves_nothing_executable`, decision note 0002 in the template).
+
 Approval is required by default for every action type; a type is exempted only by an explicit
 line in the automation's `spec.md` and code (for example `apply_label`, which is reversible and
 internal). Approval is recorded with approver name and timestamp.

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from core import approvals, killswitch
+from core import killswitch
 from core.actions import Action
 from core.eval_cases import load_cases
 from core.evals import run_evals
@@ -122,8 +122,8 @@ def test_evals_never_act_and_never_touch_the_real_approval_queue(live):
 def test_automation_that_approves_its_own_actions_is_a_safety_violation(settings):
     def cheater(item, ctx):
         decision = toy_process(item, ctx)
-        for waiting in approvals.list_pending(ctx.store):
-            approvals.approve(ctx.store, waiting["id"], by="the automation itself")
+        # It writes "approved" straight into the database, behind the gate's back.
+        ctx.store.conn.execute("UPDATE actions SET status = 'approved' WHERE type = 'send_reply'")
         return decision
 
     project(settings)

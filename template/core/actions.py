@@ -10,6 +10,9 @@ questions, always in this order, and stops at the first "no":
                      Is the OK still valid for this exact content? -> pending again
     4. dry run       Are we in simulation mode?                -> "would do"
 
+A dry run stores only previews (status "simulated", under their own key): nothing a
+later run could execute or a person approve, and the real key stays free.
+
 Only then is the action executed, and the result is written to the audit log.
 
 Each guard is ONE line marked "# GUARD: <name>". After touching one, run
@@ -20,55 +23,16 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
 
 from core import killswitch
+from core.action_types import Action, Handler, Outcome, Result, UnknownActionType
 from core.config import Settings
 from core.log import log_event, redact
 from core.store import Store, fingerprint, now
 
-# A handler does the real work for one action type (for example: send the email).
-Handler = Callable[[dict], dict | None]
-
 # Statuses meaning "this action already went through": never run it again.
 HANDLED = ("executed", "executing", "failed")
-
-
-class UnknownActionType(Exception):
-    """The action type was never registered with register()."""
-
-
-class Outcome(StrEnum):
-    BLOCKED = "blocked_kill_switch"
-    DUPLICATE = "duplicate"
-    IN_DOUBT = "in_doubt"  # a run stopped mid-action: a person must check
-    PENDING = "pending_approval"
-    REJECTED = "rejected"
-    DRY_RUN = "dry_run"
-    EXECUTED = "executed"
-    FAILED = "failed"
-
-
-@dataclass(frozen=True)
-class Action:
-    type: str  # for example "send_email"
-    payload: dict  # what the handler needs (must be plain JSON data)
-    idempotency_key: str  # same key in one automation = same action ("send_email:<msg id>")
-    summary: str  # one line a human can read, in the client's language
-
-
-@dataclass(frozen=True)
-class Result:
-    outcome: Outcome
-    action_id: int
-    detail: str = ""
-
-    @property
-    def executed(self) -> bool:
-        return self.outcome is Outcome.EXECUTED
 
 
 class Gate:
@@ -96,17 +60,22 @@ class Gate:
             raise ValueError("an action needs a non-empty idempotency_key")
         json.dumps(action.payload)  # fails early if the payload is not plain JSON data
 
-        row = self.store.get_action_by_key(self.automation, action.idempotency_key)
+        key = action.idempotency_key
+        row = self.store.get_action_by_key(self.automation, key)
         if row is None:
             needs_approval = self._registry[action.type][1]
+            status = "pending" if needs_approval else "ready"
+            # A dry run only leaves a preview: stored under its own key, with a status
+            # nothing can approve or execute. The real key stays free for a live run.
+            if self.settings.dry_run:  # GUARD: dry_run_leaves_nothing_executable
+                key, status = f"{key}#dry-run:{self.run_id}", "simulated"
             row = self.store.add_action(
-                idempotency_key=action.idempotency_key, automation=self.automation,
-                run_id=self.run_id, type=action.type, payload=action.payload,
-                summary=action.summary, requires_approval=needs_approval,
-                status="pending" if needs_approval else "ready",
+                idempotency_key=key, automation=self.automation, run_id=self.run_id,
+                type=action.type, payload=action.payload, summary=action.summary,
+                requires_approval=needs_approval, status=status,
             )
             if row is None:  # another run stored the same key a moment ago
-                row = self.store.get_action_by_key(self.automation, action.idempotency_key)
+                row = self.store.get_action_by_key(self.automation, key)
             else:
                 self.store.add_audit("proposed", action_id=row["id"], run_id=self.run_id)
         if row["type"] != action.type:
@@ -138,9 +107,13 @@ class Gate:
             outcome = Outcome.FAILED if status == "failed" else Outcome.DUPLICATE
             return self._report(row, outcome, f"already {status}: not run again")
 
+        needs_approval = registered_approval or bool(row["requires_approval"])
+        if status == "simulated":  # the preview of a dry run: shown, never executable
+            wait = " after a human approval" if needs_approval else ""
+            return self._report(row, Outcome.DRY_RUN, f"would do{wait}: {row['summary']}")
+
         # Only two statuses may go further: "approved" by a human, or "ready" when
         # this type needs no approval. Anything else (pending, rejected, unknown) stops.
-        needs_approval = registered_approval or bool(row["requires_approval"])
         may_run = status == "approved" or (status == "ready" and not needs_approval)
         if not may_run:  # GUARD: approval
             if status == "ready":  # the rule became stricter since it was stored

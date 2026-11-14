@@ -12,6 +12,7 @@ It builds an `Action` and gives it to the gate (`actions.py`).
 | File | Role | Main functions |
 |---|---|---|
 | `actions.py` | **The gate.** Four guards in a fixed order: kill switch, idempotency, approval, dry run. | `Gate.register(type, handler, requires_approval=True)`, `Gate.execute(action)`, `Gate.execute_approved()` |
+| `action_types.py` | What an action is and how it can end. | `Action`, `Outcome`, `Result` (also importable from `core.actions`) |
 | `approvals.py` | Human approval queue. Called by a person, never by automation code. | `list_pending`, `digest`, `approve(store, id, by)`, `reject(...)`, `retry_failed(...)` |
 | `killswitch.py` | Stop everything with a `STOP` file or `KILL_SWITCH=1`. | `is_on`, `stop`, `resume` |
 | `llm.py` | The single door to the AI model: spending cap, cost log, fake mode, strict answers. | `LLM.call_model(purpose, system, user, schema=None)` |
@@ -34,6 +35,10 @@ execute(action) ─► stored ─► pending ──approve──► approved ─
 ```
 
 - The same `idempotency_key` is stored once. What was stored (and approved) is what runs.
+- A dry run stores only **previews**: status `simulated`, under their own key
+  (`<key>#dry-run:<run id>`). A preview can never be approved or executed, and the real
+  key stays free: a later live run starts from its own content
+  (`docs/decisions/0002-*`). Approvals cannot be rehearsed in a dry run.
 - A `failed` action is never retried automatically. A person checks the outside
   system, then calls `retry_failed`.
 - An action left in `executing` means a run crashed mid-action. It is never run

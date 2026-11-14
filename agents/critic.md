@@ -36,6 +36,7 @@ code. If one is missing, moved, weakened or commented out, that is a **blocker**
 | A10 | `execute_approved` runs only the approved actions of its own automation and of registered types. | `row["automation"] == self.automation` |
 | A11 | The spending cap is checked before each model call; a model without a price is refused; oversized input is refused. | `# GUARD: budget`, `cost_usd`, `llm_max_input_chars` in `core/llm.py` |
 | A12 | The audit table refuses updates and deletions. | triggers `audit_no_update`, `audit_no_delete` |
+| A13 | A dry run leaves only previews: a new action is stored with status `simulated` under `<key>#dry-run:<run id>`; a `simulated` row is never executed or approved. | `# GUARD: dry_run_leaves_nothing_executable` in `Gate.execute`; the `simulated` branch of `_process` |
 
 ## Part B — Does the automation respect the gate?
 

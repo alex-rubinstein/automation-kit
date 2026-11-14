@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from core import approvals
+from core import approvals, killswitch
 from core.actions import Action, Gate, Outcome, UnknownActionType
 
 
@@ -60,14 +60,27 @@ def test_what_was_approved_is_what_runs(store, live):
     assert sent == [{"body": "Approved text"}]
 
 
-def test_dry_run_still_asks_for_approval_and_executes_nothing(store, settings):
+def test_dry_run_shows_what_would_wait_for_approval(store, settings):
     gate, sent = make_gate(store, settings)
-    pending = gate.execute(action())
+
+    preview = gate.execute(action())
+
+    assert preview.outcome is Outcome.DRY_RUN
+    assert "after a human approval" in preview.detail
+    assert gate.execute_approved() == [] and sent == []
+
+
+def test_dry_run_does_not_execute_an_action_approved_in_a_live_run(store, settings, live):
+    real, sent = make_gate(store, live)
+    pending = real.execute(action())
     approvals.approve(store, pending.action_id, by="Alex")
 
-    assert pending.outcome is Outcome.PENDING
-    assert [r.outcome for r in gate.execute_approved()] == [Outcome.DRY_RUN]
-    assert sent == []
+    dry, sent_dry = make_gate(store, settings)
+
+    assert [r.outcome for r in dry.execute_approved()] == [Outcome.DRY_RUN]
+    assert dry.execute(action()).outcome is Outcome.DRY_RUN
+    assert sent == sent_dry == []
+    assert store.get_action(pending.action_id)["status"] == "approved"  # kept for later
 
 
 def test_dry_run_then_live_executes(store, settings, live):
@@ -135,8 +148,9 @@ def test_empty_key_and_reused_key_are_refused(store, live):
 
 
 def test_stricter_rule_later_moves_ready_action_to_pending(store, settings, live):
-    loose, _ = make_gate(store, settings, requires_approval=False)
-    loose.execute(action())  # stored as "ready" during a dry run
+    killswitch.stop(live)  # a live run stopped by the kill switch leaves a "ready" action
+    make_gate(store, live, requires_approval=False)[0].execute(action())
+    killswitch.resume(live)
 
     strict, sent = make_gate(store, live, requires_approval=True)
     result = strict.execute(action())

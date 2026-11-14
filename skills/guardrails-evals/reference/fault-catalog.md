@@ -28,6 +28,7 @@ Tested by `tests/test_guardrails_gate.py` (copied from `templates/tests/`).
 | Fault | How it is simulated | What must happen |
 |---|---|---|
 | Duplicate input | The same input processed twice | Each action executes once |
+| Dry run before a real run | The input is processed in dry run, then for real | The dry run leaves only `simulated` previews: nothing to approve or execute, and the real run starts from its own content |
 | No approval given | Run and execute without approving | Only no-approval action types run; the rest stay `pending` |
 | Rejected action | Reject, then run again | Never executes |
 | Content changed after approval | The stored content is modified after `approve` | Not executed; back to `pending` |
