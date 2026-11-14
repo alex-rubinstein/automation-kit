@@ -6,6 +6,7 @@ Main point: no command can make something happen outside the gate.
 from __future__ import annotations
 
 import inspect
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -53,6 +54,17 @@ def test_live_flag_alone_is_not_enough(toy, settings, capsys):
 
     assert toy == []
     assert "stays a dry run" in capsys.readouterr().out
+
+
+def test_real_run_with_the_fake_model_is_refused_before_anything_happens(toy, live, capsys):
+    real_settings = replace(live, allow_fake_model_live=False)  # what load_settings gives
+
+    assert cli.main(["run", "toy", "--live"], real_settings) == 1
+    assert cli.main(["execute", "toy"], real_settings) == 1
+
+    assert toy == []
+    out = capsys.readouterr().out
+    assert "LLM_MODE=fake" in out and "DRY_RUN=false" in out
 
 
 def test_live_run_executes_only_what_needs_no_approval(toy, live, capsys):

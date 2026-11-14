@@ -65,7 +65,9 @@ def test_a28_fake_model_without_answers_uses_the_built_in_answers_and_warns(tmp_
 
 def test_a29_handlers_have_the_action_type_keys_and_reach_the_mailbox(tmp_path):
     write_inbox(tmp_path, {"1.json": make_item(id="msg-1")})
-    settings = Settings(project_root=tmp_path, dry_run=False, client_language="en")
+    settings = Settings(
+        project_root=tmp_path, dry_run=False, client_language="en", allow_fake_model_live=True
+    )
 
     handlers = main.handlers(settings)
     mailbox = main.get_mailbox(settings)
@@ -82,6 +84,8 @@ def test_a29_handlers_have_the_action_type_keys_and_reach_the_mailbox(tmp_path):
 
 def test_get_mailbox_returns_the_same_instance_on_every_call(tmp_path):
     write_inbox(tmp_path, {"1.json": make_item()})
-    settings = Settings(project_root=tmp_path, dry_run=False, client_language="en")
+    settings = Settings(
+        project_root=tmp_path, dry_run=False, client_language="en", allow_fake_model_live=True
+    )
 
     assert main.get_mailbox(settings) is main.get_mailbox(settings)

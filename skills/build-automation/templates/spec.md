@@ -87,7 +87,9 @@ from automations.<automation_name> import main
 def run(tmp_path, item, fake_answers, dry_run=False):
     handlers, executed = recording_handlers(main.ACTION_TYPES)     # nothing real happens
     ctx = build_context(
-        "<automation_name>", Settings(project_root=tmp_path, dry_run=dry_run),
+        "<automation_name>",
+        # allow_fake_model_live: tests only. A real run with the fake model is refused.
+        Settings(project_root=tmp_path, dry_run=dry_run, allow_fake_model_live=True),
         main.ACTION_TYPES, handlers, store=Store(tmp_path / "state.db"),
         fake_responses=fake_answers,            # {"classify": '{"category": "lead"}'}
     )

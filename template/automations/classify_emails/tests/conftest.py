@@ -54,7 +54,10 @@ class World:
         """
         recorders, _ = recording_handlers(self.types, self.executed)
         # classify_emails refuses to run without a language: tests use French, like the mission.
-        base = Settings(project_root=self.root, dry_run=False, client_language="fr")
+        base = Settings(
+            project_root=self.root, dry_run=False, client_language="fr",
+            allow_fake_model_live=True,  # tests only: a real run refuses the fake model
+        )
         config = replace(base, **settings)
         if fake_responses is None:
             fake_responses = getattr(MAIN, "FAKE_RESPONSES", None)

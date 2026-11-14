@@ -53,7 +53,9 @@ class World:
         Extra keyword arguments change settings, for example dry_run=True.
         """
         recorders, _ = recording_handlers(self.types, self.executed)
-        config = replace(Settings(project_root=self.root, dry_run=False), **settings)
+        # Tests act "for real" with the fake model, so they opt in explicitly.
+        base = Settings(project_root=self.root, dry_run=False, allow_fake_model_live=True)
+        config = replace(base, **settings)
         if fake_responses is None:
             fake_responses = getattr(MAIN, "FAKE_RESPONSES", None)
         return build_context(

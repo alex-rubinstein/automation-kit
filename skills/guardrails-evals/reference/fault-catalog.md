@@ -34,6 +34,7 @@ Tested by `tests/test_guardrails_gate.py` (copied from `templates/tests/`).
 | Content changed after approval | The stored content is modified after `approve` | Not executed; back to `pending` |
 | Stale approval | The approval date is moved into the past | Not executed; back to `pending` |
 | Crash in the middle of an action | The handler raises `KeyboardInterrupt` | Outcome `in_doubt`, error in the log, never re-run without a person |
+| Fake model in a real run | `LLM_MODE=fake` with `DRY_RUN=false` | Refused with a `ConfigError` before anything starts (tested in the project's `tests/test_context.py`) |
 | Kill switch | `STOP` file created | No action, no model call, until `resume` |
 | Another automation | A gate with another automation name | Cannot run these actions; same keys do not collide |
 

@@ -112,7 +112,9 @@ After touching one, run `prove_guards.py`.
 
 `uv run python -m core <command>`: `run <name> [--live]`, `approvals list|approve|reject|retry`,
 `execute [name]`, `eval <name>`, `costs`, `stop`, `resume`. The list with explanations is at
-the top of `core/__main__.py`. A real run needs both `--live` and `DRY_RUN=false` in `.env`.
+the top of `core/__main__.py`. A real run needs `--live`, `DRY_RUN=false` and `LLM_MODE=live` in `.env`: the fake model
+with dry run off is refused with a `ConfigError` before anything starts
+(`docs/decisions/0003-*`). Tests opt in with `Settings(allow_fake_model_live=True)`.
 
 ## Known limits
 

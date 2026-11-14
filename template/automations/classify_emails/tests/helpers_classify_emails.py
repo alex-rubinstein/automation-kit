@@ -64,7 +64,11 @@ def make_ctx(tmp_path, fake_answers=None, dry_run=False, language="en", **settin
     handlers, executed = recording_handlers(main.ACTION_TYPES)
     ctx = build_context(
         "classify_emails",
-        Settings(project_root=tmp_path, dry_run=dry_run, client_language=language, **settings),
+        Settings(
+            project_root=tmp_path, dry_run=dry_run, client_language=language,
+            # tests only: a real run refuses the fake model
+            **{"allow_fake_model_live": True, **settings},
+        ),
         main.ACTION_TYPES,
         handlers,
         store=Store(tmp_path / "state.db"),

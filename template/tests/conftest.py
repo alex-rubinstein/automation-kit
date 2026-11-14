@@ -19,7 +19,8 @@ def settings(tmp_path) -> Settings:
 @pytest.fixture
 def live(settings) -> Settings:
     """Settings where actions really execute (dry run OFF)."""
-    return replace(settings, dry_run=False)
+    # Tests use the fake model on purpose, so they opt in explicitly.
+    return replace(settings, dry_run=False, allow_fake_model_live=True)
 
 
 @pytest.fixture

@@ -394,6 +394,9 @@ internal). Approval is recorded with approver name and timestamp.
 - It applies a timeout, bounded retries with backoff on rate limits and server errors, and returns text or schema-validated JSON plus token usage.
 - Before each call it checks the per-run and monthly budgets and raises `BudgetExceeded` if the cap is reached; it warns at 80 %. After each call it writes one row to `llm_calls` (model, purpose, tokens in/out, cost in USD, duration, run id).
 - `LLM_MODE=fake` returns canned answers from fixtures: tests are free, offline and repeatable.
+  Added after the review of `classify_emails`: `LLM_MODE=fake` with `DRY_RUN=false` is refused
+  by `build_context` with a `ConfigError` (guard `fake_model_live_refused`). Tests opt in with
+  `Settings(allow_fake_model_live=True)`, which is never read from `.env`.
 - Prompt-injection rules: incoming text (emails, documents, web pages) is data, placed inside clear delimiters and never in the system prompt; the model returns structured output chosen from a closed list; the model has no tools; whatever it returns, an action still passes the gate.
 - Rules first: use a deterministic rule when one exists, the model only for the rest.
 

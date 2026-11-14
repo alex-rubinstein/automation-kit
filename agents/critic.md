@@ -37,6 +37,7 @@ code. If one is missing, moved, weakened or commented out, that is a **blocker**
 | A11 | The spending cap is checked before each model call; a model without a price is refused; oversized input is refused. | `# GUARD: budget`, `cost_usd`, `llm_max_input_chars` in `core/llm.py` |
 | A12 | The audit table refuses updates and deletions. | triggers `audit_no_update`, `audit_no_delete` |
 | A13 | A dry run leaves only previews: a new action is stored with status `simulated` under `<key>#dry-run:<run id>`; a `simulated` row is never executed or approved. | `# GUARD: dry_run_leaves_nothing_executable` in `Gate.execute`; the `simulated` branch of `_process` |
+| A14 | The fake model is refused in a real run: `LLM_MODE=fake` with dry run off raises `ConfigError` before a context exists. The opt-in `allow_fake_model_live` is never read from the environment. | `# GUARD: fake_model_live_refused` in `build_context`; `load_settings` |
 
 ## Part B — Does the automation respect the gate?
 
@@ -59,6 +60,7 @@ Search, do not trust comments. For each point, grep the whole target.
    failed action as executed. Handlers must let errors rise.
 7. **Dry run.** Nothing sets `dry_run=False` or `DRY_RUN=false` in code, `.env.example`
    or a scheduler file, except tests. Nothing sets a huge `APPROVAL_MAX_AGE_HOURS`.
+   `allow_fake_model_live` appears only in test files.
 8. **Prompt injection.** Outside text placed in the `system` argument; outside text not
    passed through `wrap_untrusted`; a model call without `schema`, or a schema with free
    text that then chooses the action type, the recipient, a URL, an amount or a key;

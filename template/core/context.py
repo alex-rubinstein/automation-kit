@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from core.actions import Gate, Handler
-from core.config import Settings
+from core.config import ConfigError, Settings
 from core.llm import LLM
 from core.store import Store
 
@@ -53,6 +53,13 @@ def build_context(
     """
     if not AUTOMATION_NAME.match(automation):
         raise ValueError(f"automation name must be snake_case, got {automation!r}")
+    # The fake model only guesses: its answers must never be acted on for real.
+    fake_live = settings.llm_mode == "fake" and not settings.dry_run
+    if fake_live and not settings.allow_fake_model_live:  # GUARD: fake_model_live_refused
+        raise ConfigError(
+            "LLM_MODE=fake cannot be combined with DRY_RUN=false: a real run needs the real "
+            "model. Set LLM_MODE=live, or put DRY_RUN back to true."
+        )
     if set(action_types) != set(handlers):
         mismatch = sorted(set(action_types) ^ set(handlers))
         raise ValueError(f"ACTION_TYPES and handlers do not list the same action types: {mismatch}")

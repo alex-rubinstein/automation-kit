@@ -41,6 +41,8 @@ class Settings:
     llm_max_input_chars: int = 200_000
     anthropic_api_key: str | None = field(default=None, repr=False)  # never printed
     log_level: str = "INFO"  # DEBUG, INFO, WARNING or ERROR
+    # Lets a TEST use the fake model with dry run off. Never read from .env.
+    allow_fake_model_live: bool = False
     client_language: str = ""
     owner_language: str = "fr"
 
