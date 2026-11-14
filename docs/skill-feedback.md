@@ -29,3 +29,4 @@ Format: `[source] what happened`. Source is skill, agent or code.
 24. [skill] guardrails-evals step 6 wants caps written to `.env.example`, a project-wide file, while caps are per automation; also step 5 needs an API key and a cost yes that cannot be obtained in an unattended run, so the live eval and the GO could not be reached.
 25. [code] `prove_guards.py` runs only `tests/`, so the automation's guardrail tests are never mutation-proved; `FakeMailbox.list_new` raises a raw TypeError for a non-string `id`; `create_draft` returns an id that the handler discards.
 26. [code] Spec rule 1 matches `facture` as a substring ("manufacture" becomes invoice); found by the critic, kept as specified and listed in the report.
+27. [code] scaffold.sh copies the example automation with its NO-GO guardrails report and GDPR check into every new project, so a client project starts with a report that does not belong to it; DESIGN.md does not say to remove them.

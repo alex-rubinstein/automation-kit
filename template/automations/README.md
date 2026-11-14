@@ -1,7 +1,8 @@
 # automations/
 
 The work this project does. **One folder per automation, always the same shape.**
-No automation exists yet: create one with the `build-automation` skill.
+`classify_emails` is the reference example (read its `spec.md` first). Create your own with the
+`build-automation` skill; `_template/` is the folder it copies.
 
 ```
 automations/<name>/
