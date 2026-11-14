@@ -347,7 +347,8 @@ One entry point, no hidden magic: `uv run python -m core <command>`.
 | Command | Effect |
 |---|---|
 | `run <name>` | Dry run: reads inputs, proposes actions, executes nothing |
-| `run <name> --live` | Real run. Still stops at approvals |
+| `run <name> --live` | Real run. Also needs `DRY_RUN=false` in `.env` (two switches on purpose). Still stops at approvals |
+| `approvals retry <id> --by NAME` | A person re-allows a failed or interrupted action, after checking |
 | `approvals list` / `approve <id>` / `reject <id>` | The human approval queue |
 | `execute` | Executes approved actions only |
 | `eval <name>` | Runs the golden set with the real model, prints the score |
