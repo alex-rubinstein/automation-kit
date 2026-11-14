@@ -36,8 +36,11 @@ def run_tests(project: Path) -> tuple[bool, list[str]]:
 
 
 def copy_project(target: Path) -> None:
-    for name in ("core", "tests"):
-        shutil.copytree(ROOT / name, target / name, ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("core", "tests", "integrations"):
+        if (ROOT / name).exists():
+            shutil.copytree(
+                ROOT / name, target / name, ignore=shutil.ignore_patterns("__pycache__")
+            )
     for name in ("pyproject.toml", ".gitignore"):
         shutil.copy(ROOT / name, target / name)
 
@@ -46,7 +49,9 @@ def main() -> int:
     names = sorted(
         {m.group(3) for f in (ROOT / "core").glob("*.py") for m in GUARD.finditer(f.read_text())}
     )
-    passed, _ = run_tests(ROOT)
+    with tempfile.TemporaryDirectory() as tmp:  # the untouched copy must pass first
+        copy_project(Path(tmp))
+        passed, _ = run_tests(Path(tmp))
     if not passed:
         print("The tests do not pass to begin with. Fix them first.")
         return 1
@@ -65,7 +70,7 @@ def main() -> int:
                 )
                 file.write_text(disabled)
             passed, failed = run_tests(copy)
-        if passed:
+        if passed or not failed:  # a real test must fail, not just a crash at start-up
             unproven.append(name)
             print(f"NOT PROVEN  {name}: the tests still pass without this guard")
         else:

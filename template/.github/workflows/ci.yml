@@ -1,0 +1,18 @@
+# Runs the checks on every push: style, tests, and the proof that guards are tested.
+# Free, offline: the fake model is used, no secret is needed.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - run: uv run python tests/prove_guards.py

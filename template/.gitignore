@@ -5,9 +5,9 @@
 
 # Local state and logs (may contain personal data)
 data/*
-!data/.gitkeep
+!data/README.md
 logs/*
-!logs/.gitkeep
+!logs/README.md
 
 # Kill switch file (local to each machine)
 STOP

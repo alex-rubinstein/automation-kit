@@ -1,0 +1,16 @@
+# Facts about this mission. No secrets here: this file is saved in git.
+
+[mission]
+client_name = ""
+mission_type = "freelance"   # "freelance" or "hackathon"
+
+# Language of everything the client reads: "fr" or "en". REQUIRED.
+# While it is empty, the skills ask for it before doing anything else.
+client_language = ""
+
+# Language of the explanations given to the owner of the project.
+owner_language = "fr"
+
+[pricing]
+day_rate = 250      # used by the scope-and-quote skill
+currency = "EUR"

@@ -1,0 +1,35 @@
+# EXAMPLE of a scheduled run on GitHub Actions. Rename to "schedule.yml" to switch it on.
+#
+# READ FIRST (docs/recipes/scheduling.md): a GitHub runner starts empty every time, so
+# data/state.db (approval queue, "already done" memory, cost ledger) does NOT survive
+# between runs. Use this only for an automation that needs no local memory. For
+# everything else, use cron on a machine that stays on.
+#
+# Secrets are set in the repository settings (Settings > Secrets and variables > Actions),
+# never in this file.
+name: scheduled run
+
+on:
+  schedule:
+    - cron: "0 7 * * 1-5" # 07:00 UTC, Monday to Friday
+  workflow_dispatch: # also allows a manual start from the GitHub page
+
+concurrency:
+  group: scheduled-run # never two runs at the same time
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DRY_RUN: "true" # change to "false" only after a GO from guardrails-evals
+      LLM_MODE: live
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_BUDGET_PER_RUN_USD: "0.50"
+      LLM_BUDGET_PER_MONTH_USD: "20"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run python -m core run REPLACE_WITH_AUTOMATION_NAME --live
