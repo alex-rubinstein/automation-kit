@@ -30,3 +30,5 @@ Format: `[source] what happened`. Source is skill, agent or code.
 25. [code] `prove_guards.py` runs only `tests/`, so the automation's guardrail tests are never mutation-proved; `FakeMailbox.list_new` raises a raw TypeError for a non-string `id`; `create_draft` returns an id that the handler discards.
 26. [code] Spec rule 1 matches `facture` as a substring ("manufacture" becomes invoice); found by the critic, kept as specified and listed in the report.
 27. [code] scaffold.sh copies the example automation with its NO-GO guardrails report and GDPR check into every new project, so a client project starts with a report that does not belong to it; DESIGN.md does not say to remove them.
+28. [code] DECISION by Alex (2026-11-14): core/ will be fixed by another session so that a dry run leaves no executable rows and a live run with LLM_MODE=fake raises ConfigError (findings 12 and 21); classify_emails is not changed for this and core/ was not touched here.
+29. [skill] DECISION by Alex (2026-11-14): the live eval with a real API key is postponed; `/guardrails-evals classify_emails` is resumed only after the core fix, so the report stays NO-GO until then.
