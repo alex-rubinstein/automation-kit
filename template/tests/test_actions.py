@@ -169,3 +169,33 @@ def test_audit_trail_tells_the_story_without_personal_data(store, live):
     assert [e["event"] for e in trail] == ["proposed", "pending_approval", "approved", "executed"]
     assert "by Alex" in trail[2]["detail"]
     assert all("jean@example.com" not in e["detail"] for e in trail)
+
+
+# ---- review fixes ----------------------------------------------------------
+
+
+def test_rejected_action_never_executes_even_if_the_rule_is_loosened(store, settings, live):
+    loose, _ = make_gate(store, settings, requires_approval=False)
+    loose.execute(action())  # stored as "ready" (rule was loose at that time)
+    strict, _ = make_gate(store, live, requires_approval=True)
+    pending = strict.execute(action())  # rule tightened: now waits for a human
+    approvals.reject(store, pending.action_id, by="Alex")
+
+    loose_live, sent = make_gate(store, live, requires_approval=False)
+    result = loose_live.execute(action())
+
+    assert sent == []
+    assert result.outcome is Outcome.REJECTED
+
+
+def test_pending_action_created_as_ready_never_executes_without_approval(store, settings, live):
+    loose, _ = make_gate(store, settings, requires_approval=False)
+    loose.execute(action())  # stored as "ready"
+    strict, _ = make_gate(store, live, requires_approval=True)
+    strict.execute(action())  # moved to "pending"
+
+    loose_live, sent = make_gate(store, live, requires_approval=False)
+    result = loose_live.execute(action())
+
+    assert sent == []
+    assert result.outcome is Outcome.PENDING

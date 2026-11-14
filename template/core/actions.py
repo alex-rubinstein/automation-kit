@@ -127,8 +127,11 @@ class Gate:
             outcome = Outcome.FAILED if status == "failed" else Outcome.DUPLICATE
             return self._report(row, outcome, f"already {status}: not run again")
 
+        # Only two statuses may go further: "approved" by a human, or "ready" when
+        # this type needs no approval. Anything else (pending, rejected, unknown) stops.
         needs_approval = registered_approval or bool(row["requires_approval"])
-        if needs_approval and status != "approved":  # GUARD: approval
+        may_run = status == "approved" or (status == "ready" and not needs_approval)
+        if not may_run:  # GUARD: approval
             if status == "ready":  # the rule became stricter since it was stored
                 self.store.set_status(row["id"], "pending", expected="ready")
             outcome = Outcome.REJECTED if status == "rejected" else Outcome.PENDING
