@@ -19,7 +19,7 @@ Date: 2026-11-14 · Filled by: Claude from `spec.md` (draft, to be reviewed by A
 |---|---|---|
 | Which personal fields does the automation read? | `sender`, `subject`, `body`. | `spec.md`, section 5 |
 | Which are sent to the AI model? Can any be removed first? | `subject` (cut to 500 characters) and `body` (cut to 10 000). The sender is never sent. Invoices and obvious spam are decided by rules with no model call. | `prompts.py`, `main.py`, `test_the_sender_is_never_sent_to_the_model` |
-| Which are stored in `data/state.db`? | The sender and the sanitised subject, inside the draft payload; the label payload holds only the message id and the category. | `spec.md`, sections 3.3 and 5 |
+| Which are stored in `data/state.db`? | The sender and the sanitised subject, inside the draft payload; the label payload holds only the message id and the category. **Every dry run also stores `simulated` previews with the sender address** (new key per run; no purge command exists yet). | `spec.md`, sections 3.3 and 5 |
 | Are logs free of personal data? | Yes: logs carry the message id and an error class name only. | `test_logs_and_audit_trail_hold_no_personal_data` |
 | Any sensitive data (health, religion, minors, bank details)? | Unknown: depends on what customers write; the automation does not filter it. Ask the client. | — |
 

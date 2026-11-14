@@ -66,3 +66,24 @@ def test_a28_live_run_without_fake_answers_skips_every_message(tmp_path, caplog)
     assert ctx.store.list_actions() == []
     assert not executed
     assert FAKE_MODEL_WARNING not in caplog.text
+
+
+def test_a28_live_run_processes_rule_decided_messages_and_skips_model_ones(tmp_path, caplog):
+    write_inbox(
+        tmp_path,
+        {
+            "1.json": make_item(id="msg-1", subject="Invoice 12"),
+            "2.json": make_item(id="msg-2", subject="Broken printer", body="It does not print."),
+        },
+    )
+    ctx, executed = make_ctx(tmp_path, dry_run=False, llm_mode="fake")
+
+    with caplog.at_level("WARNING"):
+        decisions = main.run(ctx)
+
+    rows = ctx.store.list_actions()
+    assert decisions == [{"category": "invoice", "source": "rule"}]
+    assert [(row["type"], row["status"]) for row in rows] == [("apply_label", "executed")]
+    assert payload_of(rows[0])["message_id"] == "msg-1"
+    assert len(executed) == 1
+    assert FAKE_MODEL_WARNING not in caplog.text
