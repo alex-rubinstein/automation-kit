@@ -75,8 +75,9 @@ def retry_failed(store: Store, action_id: int, by: str, note: str = "") -> dict:
     """A named person allows a failed or interrupted action to be tried once more.
 
     "Interrupted" means the status stayed "executing" because a run crashed in
-    the middle. Failed and interrupted actions are never retried automatically: the outside system may have
-    received part of the action (for example an email sent just before a timeout).
+    the middle. Failed and interrupted actions are never retried automatically:
+    the outside system may have received part of the action (for example an
+    email sent just before a timeout).
     Check there first.
     """
     action = store.get_action(action_id)

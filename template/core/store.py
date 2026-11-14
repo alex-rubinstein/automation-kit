@@ -20,7 +20,7 @@ from pathlib import Path
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS actions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    idempotency_key TEXT NOT NULL UNIQUE,
+    idempotency_key TEXT NOT NULL,
     automation TEXT NOT NULL,
     run_id TEXT NOT NULL,
     type TEXT NOT NULL,
@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS actions (
     created_at TEXT NOT NULL,
     decided_by TEXT, decided_at TEXT, decision_note TEXT,
     executed_at TEXT, result TEXT, error TEXT,
-    approved_hash TEXT
+    approved_hash TEXT,
+    UNIQUE (automation, idempotency_key)
 );
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -68,11 +69,7 @@ def now() -> str:
 
 
 def fingerprint(action: dict) -> str:
-    """Short signature of what an action will do (type, key and payload).
-
-    Stored when a human approves, checked again just before execution:
-    if anything changed in between, the signatures differ.
-    """
+    """Signature of what an action will do. Stored at approval, checked before execution."""
     content = [action["type"], action["idempotency_key"], action["payload"]]
     text = json.dumps(content, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -103,7 +100,7 @@ class Store:
         self, *, idempotency_key: str, automation: str, run_id: str, type: str,
         payload: dict, summary: str, requires_approval: bool, status: str,
     ) -> dict | None:
-        """Store a new action. Returns None if this idempotency key already exists."""
+        """Store a new action. Returns None if this automation already used this key."""
         try:
             self.conn.execute(
                 "INSERT INTO actions (idempotency_key, automation, run_id, type, payload,"
@@ -114,23 +111,22 @@ class Store:
             )
         except sqlite3.IntegrityError:
             return None
-        return self.get_action_by_key(idempotency_key)
+        return self.get_action_by_key(automation, idempotency_key)
 
     def get_action(self, action_id: int) -> dict | None:
         cur = self.conn.execute("SELECT * FROM actions WHERE id = ?", (action_id,))
         return self._action(cur.fetchone())
 
-    def get_action_by_key(self, idempotency_key: str) -> dict | None:
+    def get_action_by_key(self, automation: str, idempotency_key: str) -> dict | None:
         cur = self.conn.execute(
-            "SELECT * FROM actions WHERE idempotency_key = ?", (idempotency_key,)
+            "SELECT * FROM actions WHERE automation = ? AND idempotency_key = ?",
+            (automation, idempotency_key),
         )
         return self._action(cur.fetchone())
 
     def list_actions(self, status: str | None = None) -> list[dict]:
-        if status is None:
-            cur = self.conn.execute("SELECT * FROM actions ORDER BY id")
-        else:
-            cur = self.conn.execute("SELECT * FROM actions WHERE status = ? ORDER BY id", (status,))
+        query = "SELECT * FROM actions WHERE ? IS NULL OR status = ? ORDER BY id"
+        cur = self.conn.execute(query, (status, status))
         return [self._action(row) for row in cur.fetchall()]
 
     def set_status(self, action_id: int, new: str, *, expected: str, **extra: str | None) -> bool:
@@ -159,12 +155,8 @@ class Store:
         )
 
     def list_audit(self, action_id: int | None = None) -> list[dict]:
-        if action_id is None:
-            cur = self.conn.execute("SELECT * FROM audit ORDER BY id")
-        else:
-            cur = self.conn.execute(
-                "SELECT * FROM audit WHERE action_id = ? ORDER BY id", (action_id,)
-            )
+        query = "SELECT * FROM audit WHERE ? IS NULL OR action_id = ? ORDER BY id"
+        cur = self.conn.execute(query, (action_id, action_id))
         return [dict(row) for row in cur.fetchall()]
 
     # ---- model calls -------------------------------------------------------

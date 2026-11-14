@@ -12,9 +12,8 @@ questions, always in this order, and stops at the first "no":
 
 Only then is the action executed, and the result is written to the audit log.
 
-Each question is ONE line marked "# GUARD: <name>". tests/prove_guards.py
-switches these lines off one by one and checks that a test fails each time.
-Do not split or reword these lines without running that script.
+Each guard is ONE line marked "# GUARD: <name>". After touching one, run
+tests/prove_guards.py: it switches each guard off and checks that a test fails.
 """
 
 from __future__ import annotations
@@ -57,7 +56,7 @@ class Outcome(StrEnum):
 class Action:
     type: str  # for example "send_email"
     payload: dict  # what the handler needs (must be plain JSON data)
-    idempotency_key: str  # same key = same action. Example: "send_email:<message id>"
+    idempotency_key: str  # same key in one automation = same action ("send_email:<msg id>")
     summary: str  # one line a human can read, in the client's language
 
 
@@ -97,7 +96,7 @@ class Gate:
             raise ValueError("an action needs a non-empty idempotency_key")
         json.dumps(action.payload)  # fails early if the payload is not plain JSON data
 
-        row = self.store.get_action_by_key(action.idempotency_key)
+        row = self.store.get_action_by_key(self.automation, action.idempotency_key)
         if row is None:
             needs_approval = self._registry[action.type][1]
             row = self.store.add_action(
@@ -107,7 +106,7 @@ class Gate:
                 status="pending" if needs_approval else "ready",
             )
             if row is None:  # another run stored the same key a moment ago
-                row = self.store.get_action_by_key(action.idempotency_key)
+                row = self.store.get_action_by_key(self.automation, action.idempotency_key)
             else:
                 self.store.add_audit("proposed", action_id=row["id"], run_id=self.run_id)
         if row["type"] != action.type:
@@ -116,9 +115,10 @@ class Gate:
         return self._process(row)
 
     def execute_approved(self) -> list[Result]:
-        """Run the actions a human has approved (only the types registered here)."""
+        """Run the approved actions of THIS automation (only the types registered here)."""
         approved = self.store.list_actions("approved")
-        return [self._process(row) for row in approved if row["type"] in self._registry]
+        mine = [row for row in approved if row["automation"] == self.automation]
+        return [self._process(row) for row in mine if row["type"] in self._registry]
 
     def _process(self, row: dict) -> Result:
         handler, registered_approval = self._registry[row["type"]]
@@ -129,8 +129,7 @@ class Gate:
 
         if status in HANDLED:  # GUARD: idempotency
             if status == "executing":
-                # A run took this action and never recorded the end (crash, power cut,
-                # or still running). It may or may not have happened: never guess.
+                # A run took it and never recorded the end. It may have happened: never guess.
                 log_event("action_in_doubt", logging.ERROR, action_id=row["id"])
                 return self._report(
                     row, Outcome.IN_DOUBT,
@@ -179,8 +178,7 @@ class Gate:
         """Why an approval must not be trusted any more ("" when it is fine)."""
         if row["approved_hash"] != fingerprint(row):
             return "content changed after approval"
-        # An approval does not last forever: an email approved months ago during
-        # tests must not leave the day someone switches dry run off.
+        # An approval does not last forever (approved during tests, sent months later).
         max_age = timedelta(hours=self.settings.approval_max_age_hours)
         try:
             age = datetime.now(UTC) - datetime.fromisoformat(row["decided_at"])
