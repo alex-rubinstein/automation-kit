@@ -1,0 +1,7 @@
+{
+  "id": "msg-003",
+  "sender": "compta@fournisseur-verre.example",
+  "subject": "Facture F-2026-0412",
+  "body": "Veuillez trouver ci-joint la facture du mois. Échéance : 30 jours.",
+  "received_at": "2026-11-10T09:00:00Z"
+}

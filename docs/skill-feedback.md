@@ -15,3 +15,6 @@ Format: `[source] what happened`. Source is skill, agent or code.
 10. [skill] spec template says "no TBD", but a filled spec for a 30-case automation is close to the 200-line limit for Markdown files (template itself is 146 lines).
 11. [skill] build-automation says "wait for an explicit yes", but a spec of this size needed two review rounds (7 changes) and kept hitting the 200-line Markdown limit; the skill gives no advice to move tables of cases to a separate file.
 12. [code] To check: a dry run stores its actions in the same database (status `ready`), so a later live run of the same item may execute the stale dry-run payload (what was stored is what runs). Core guard logic, not changed; see the final report.
+13. [skill] build-automation step 3 wants tests that fail before the code, but the kit rule "pytest green before each commit" forbids committing them; tests and code had to go in one commit.
+14. [agent] test-writer asked 6 questions (inbox file format, where MailboxError lives, Settings field names, row order); the spec was clarified in 3.6, the rest matched the code. It had to import its helper by full package path because tests/ is not on the path.
+15. [code] Template cannot be dry-run as shipped: `client_language` is read only from mission.toml, which is empty, so a build-time dry run needs a copy with the language set.

@@ -1,0 +1,7 @@
+{
+  "id": "msg-002",
+  "sender": "hotel-soleil@client.example",
+  "subject": "Lampe cassée à la livraison",
+  "body": "Bonjour, la suspension reçue hier est arrivée cassée. Pouvez-vous nous aider à organiser un échange ? Merci.",
+  "received_at": "2026-11-10T09:00:00Z"
+}

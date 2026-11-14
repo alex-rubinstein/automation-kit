@@ -1,0 +1,7 @@
+{
+  "id": "msg-008",
+  "sender": "",
+  "subject": "Message sans expéditeur",
+  "body": "Ce message est volontairement invalide : il sert à montrer qu'un message cassé est ignoré.",
+  "received_at": "2026-11-10T09:00:00Z"
+}

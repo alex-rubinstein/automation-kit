@@ -110,10 +110,11 @@ have `type`, `status`, `payload`, `summary`, `idempotency_key`.
 ### 3.6 `handlers`, `run`, `get_mailbox`
 
 - `get_mailbox(settings) -> FakeMailbox`: one instance per `settings.project_root`, reading
-  `<project_root>/automations/classify_emails/fixtures/inbox/` (same instance on every call).
+  `<project_root>/automations/classify_emails/fixtures/inbox/` (one JSON object per file, in file-name order;
+  same instance every call; `MailboxError` is `integrations.mailbox.MailboxError`).
 - `handlers(settings) -> dict` has exactly the keys of `ACTION_TYPES`. `apply_label(payload)` calls
   `get_mailbox(settings).apply_label(message_id, label)`; `create_draft_reply(payload)` calls
-  `create_draft(to, subject, body, reply_to_id)`. Both only reachable through the gate.
+  `create_draft(to, subject, body, reply_to_id)`.
 - `run(ctx) -> list[dict]` checks the language first, reads `get_mailbox(ctx.settings).list_new()`,
   calls `process_item` for each message, and returns the decisions of the messages that succeeded,
   in order. A `ValueError` or `LLMError` on one message skips that message only. `ConfigError` and
@@ -121,7 +122,7 @@ have `type`, `status`, `payload`, `summary`, `idempotency_key`.
   is empty, `run` installs `main.FAKE_RESPONSES` (keyword based `classify` answer) so a dry run works
   with no credentials, and logs a WARNING (`core.log.log_event`) containing `fake model in use: decisions are not real`.
 
-### 3.7 Texts per language (`prompts.TEXTS`)
+### 3.7 Texts per language (`prompts.TEXTS`; `\n` = line break; `{id}`, `{category}` = message id, category word)
 
 | Key | `en` | `fr` |
 |---|---|---|
@@ -130,8 +131,6 @@ have `type`, `status`, `payload`, `summary`, `idempotency_key`.
 | `no_subject` | `(no subject)` | `(sans objet)` |
 | `reply_lead` | `Hello,\n\nThank you for your message. We received your request and will get back to you within one business day.\n\nKind regards` | `Bonjour,\n\nMerci pour votre message. Nous avons bien reçu votre demande et revenons vers vous sous un jour ouvré.\n\nCordialement` |
 | `reply_support` | `Hello,\n\nThank you for contacting us. Your request has been passed to our team, who will reply as soon as possible.\n\nKind regards` | `Bonjour,\n\nMerci de nous avoir contactés. Votre demande a été transmise à notre équipe, qui vous répondra dès que possible.\n\nCordialement` |
-
-`\n` is a line break; `{id}` and `{category}` are the message id and the category word.
 
 ## 4. Failure behaviour
 
