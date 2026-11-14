@@ -37,19 +37,29 @@ Without credentials the dry run uses a crude keyword stand-in for the model and 
 
 ## Cost
 
-About 0.0001 USD per message that reaches the model (model `claude-haiku-5-5`),
+Estimated (not yet measured with the real model): about 0.0001 USD per message that reaches the model (model `claude-haiku-5-5`),
 about 0.02 USD a month for 260 messages. The spec asks for caps of 0.05 USD per run and
 2.00 USD per month: set `LLM_BUDGET_PER_RUN_USD` and `LLM_BUDGET_PER_MONTH_USD` in `.env`
 (the template defaults are higher).
 
+## How to stop everything
+
+Create a file named `STOP` at the project root (`touch STOP`, or `uv run python -m core stop`).
+No action runs and no model call is made until you delete it (`uv run python -m core resume`).
+Proof: `test_kill_switch_stops_everything`.
+
 ## Known limits
 
+- The spam rule only knows `unsubscribe` and `se désabonner`: "vous désabonner" or "désinscrire" go to the model.
 - The `unsubscribe` rule labels a real lead as spam if its signature contains that word
   (accepted; eval case `known-limit-unsubscribe-signature`).
-- **Open, needs a decision:** a dry run stores its actions in the same database, and the gate
-  later runs the STORED payload. After a dry run with the fake model, a live run of the same
-  message can apply the fake model's label and ask for approval of its draft. Clear the
-  database of dry-run rows before the first live run until this is fixed in `core/`.
+- **Open, needs a decision:** a dry run (fake or real model) stores its actions in the same
+  database, and the gate later runs the STORED payload. A live run of the same message can
+  apply the dry run's label and ask approval for its draft. Until this is fixed in `core/`,
+  delete only the dry-run rows (status `ready` or `pending` from dry runs) before the first
+  live run. Never delete `data/state.db` itself: it holds the audit trail and the month's spending.
+- **Open:** a live run with `LLM_MODE` left on `fake` (the default) really labels the messages
+  that rules decide (invoice, spam) and skips the others. Always set `LLM_MODE=live` first.
 - The draft summary shows the message id, not the recipient or the subject; the full
   content is in `approvals list`.
 - One message file without `id`, `sender`, `subject` or `body` makes the fake mailbox
