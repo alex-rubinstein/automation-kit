@@ -178,7 +178,8 @@ Common rules for every skill:
 | `test-writer` | Writes pytest tests from the spec only. | `Read, Write, Edit, Glob, Bash` | `sonnet` | May read: `spec.md`, `core/README.md`, `fixtures/`, existing tests. **Must not open** any non-test `.py` file of the automation. Writes only inside `automations/<name>/tests/` and `fixtures/`. One test per acceptance case and per failure behaviour in the spec, named `test_<behaviour>`. Uses the fake model and fake integrations, never the network. Runs pytest and reports which tests fail (expected before the code exists). If the spec is ambiguous, lists the questions instead of guessing. |
 | `explainer` | Explains a change or a module to Alex in plain language. | `Read, Grep, Glob, Bash` | `sonnet` | Bash is for `git diff`, `git log`, `git show` only. Answers in `owner_language` from `mission.toml` (French by default). Fixed format: What it does · Why it exists · What could break · How to change it safely (which file, which test to run) · Words to know. Short sentences, every technical term explained once, no code longer than 10 lines. Never edits. |
 
-Each agent file: frontmatter (`name`, `description`, `tools`, `model`) plus a body under 80 lines.
+Each agent file: frontmatter (`name`, `description`, `tools`, `model`) plus a body under 80 lines
+(`critic` is about 100: its Part A mirrors the gate line by line, see `agents/critic.md`).
 The "do not read implementation" rule for `test-writer` is enforced by instruction, not by
 tooling: a hook could enforce it, but that adds hidden machinery (see R4).
 
