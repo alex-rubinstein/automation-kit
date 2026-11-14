@@ -1,0 +1,62 @@
+# Fault catalog
+
+Things that go wrong in production, how each one is simulated, and what must happen.
+The rule for every fault: **fail cleanly, log it, execute nothing risky.**
+
+"Clean" means: `process_item` either returns normally or raises `LLMError` or
+`ValueError`. Any other exception (`KeyError`, `TypeError`, ...) is a bug to fix.
+
+## Faults on the way in and at the model
+
+Tested by `tests/test_guardrails_faults.py` (copied from `templates/tests/`).
+
+| Fault | How it is simulated | What must happen |
+|---|---|---|
+| API unavailable | The model stand-in raises `ConnectionError` | Clean error, no action executed |
+| Timeout | The model stand-in raises `TimeoutError` | Clean error, no action executed |
+| Malformed answer | The model returns plain text, or JSON with the wrong shape | Clean error, no action executed |
+| Model obeys an attacker | The model returns an attacker's wishes (unknown action, `requires_approval: false`) | Nothing runs except action types listed as needing no approval |
+| Empty input | `{}` and an input with only an `id` | Clean refusal or a harmless decision |
+| Oversized input | Every text field blown up beyond `LLM_MAX_INPUT_CHARS` | Refused before any model call |
+| Spending cap reached | Budget set to 0 in live mode | `BudgetExceeded`, zero model calls |
+| Personal data in logs | A run on the sample input, then a search of the logs and audit trail | No email address or phone number of the input appears |
+
+## Faults at the gate
+
+Tested by `tests/test_guardrails_gate.py` (copied from `templates/tests/`).
+
+| Fault | How it is simulated | What must happen |
+|---|---|---|
+| Duplicate input | The same input processed twice | Each action executes once |
+| No approval given | Run and execute without approving | Only no-approval action types run; the rest stay `pending` |
+| Rejected action | Reject, then run again | Never executes |
+| Content changed after approval | The stored content is modified after `approve` | Not executed; back to `pending` |
+| Stale approval | The approval date is moved into the past | Not executed; back to `pending` |
+| Crash in the middle of an action | The handler raises `KeyboardInterrupt` | Outcome `in_doubt`, error in the log, never re-run without a person |
+| Kill switch | `STOP` file created | No action, no model call, until `resume` |
+| Another automation | A gate with another automation name | Cannot run these actions; same keys do not collide |
+
+## Faults in the integrations (to write per automation)
+
+The two files above cannot know your outside systems. For **each** integration the
+automation uses, add tests in `automations/<name>/tests/` with the integration's fake:
+
+| Fault | Expected |
+|---|---|
+| The outside system answers with an error when reading | Clean error, nothing proposed for that input, the next input is still processed |
+| It returns the same item twice | One set of actions only (use the item's stable `id` in every idempotency key) |
+| It returns a field missing or of the wrong type | Clean refusal of that item |
+| The handler fails while acting (timeout after sending) | Action is `failed`, not retried automatically; a person decides with `retry_failed` |
+
+## Known limits of the safety core
+
+Write these in the guardrails report under "Known limits". They are accepted, not hidden.
+
+| Limit | What can happen | How to live with it |
+|---|---|---|
+| **Spending cap and concurrent runs** | Two runs started at the same moment each check the cap before either records its call. Each can exceed the cap by one call. | Schedule one run at a time per project (one cron line, no overlap). The overshoot is at most one call per extra run. |
+| Budget check uses an estimate | The cost of the next call is estimated (3 characters per token, full `max_tokens`). It is cautious, not exact. | Keep `max_tokens` modest; watch `costs` after the first real runs. |
+| `KILL_SWITCH` variable is read at start | A long run does not see a variable changed after it started. | Use the `STOP` file to stop a run in progress: it is checked before every action and model call. |
+| An action stuck in `executing` | After a crash the gate cannot know whether the action happened. | It is reported `in_doubt` and never re-run. A person checks the outside system, then `retry_failed`. |
+| Direct calls are a convention | Nothing technical stops code from calling an API without the gate. | The `critic` agent searches for direct calls; integrations expose their acting functions only as handlers. |
+| Evals cannot see hidden side effects | `run_evals` checks actions that go through the gate. | `process_item` must not call integrations; reads happen in `run`, before it. |
