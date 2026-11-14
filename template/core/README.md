@@ -33,8 +33,11 @@ execute(action) ─► stored ─► pending ──approve──► approved ─
 - The same `idempotency_key` is stored once. What was stored (and approved) is what runs.
 - A `failed` action is never retried automatically. A person checks the outside
   system, then calls `retry_failed`.
-- An action left in `executing` means a run crashed mid-action. It is not run
-  again; check the outside system by hand.
+- An action left in `executing` means a run crashed mid-action. It is never run
+  again automatically: the gate answers `in_doubt` and logs an error. A person
+  checks the outside system, then calls `retry_failed` if it did not happen.
+- An approval is tied to the exact content approved, and expires after
+  `APPROVAL_MAX_AGE_HOURS` (72 by default). Otherwise the action goes back to `pending`.
 
 ## Minimal example
 

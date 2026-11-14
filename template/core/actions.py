@@ -45,6 +45,7 @@ class UnknownActionType(Exception):
 class Outcome(StrEnum):
     BLOCKED = "blocked_kill_switch"
     DUPLICATE = "duplicate"
+    IN_DOUBT = "in_doubt"  # a run stopped mid-action: a person must check
     PENDING = "pending_approval"
     REJECTED = "rejected"
     DRY_RUN = "dry_run"
@@ -127,6 +128,14 @@ class Gate:
             return self._report(row, Outcome.BLOCKED, "kill switch is on")
 
         if status in HANDLED:  # GUARD: idempotency
+            if status == "executing":
+                # A run took this action and never recorded the end (crash, power cut,
+                # or still running). It may or may not have happened: never guess.
+                log_event("action_in_doubt", logging.ERROR, action_id=row["id"])
+                return self._report(
+                    row, Outcome.IN_DOUBT,
+                    "a run stopped in the middle: check the outside system, then retry_failed",
+                )
             outcome = Outcome.FAILED if status == "failed" else Outcome.DUPLICATE
             return self._report(row, outcome, f"already {status}: not run again")
 

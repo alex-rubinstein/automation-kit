@@ -245,3 +245,25 @@ def test_approval_with_unreadable_date_is_not_trusted(store, live):
 
     assert [r.outcome for r in gate.execute_approved()] == [Outcome.PENDING]
     assert sent == []
+
+
+def test_crash_in_the_middle_is_reported_as_in_doubt_and_never_rerun(store, live):
+    calls = []
+
+    def crashes(payload):
+        calls.append(payload)
+        raise KeyboardInterrupt  # the process is killed while the action is running
+
+    gate, _ = make_gate(store, live, requires_approval=False, handler=crashes)
+    with pytest.raises(KeyboardInterrupt):
+        gate.execute(action())
+
+    after_restart, sent = make_gate(store, live, requires_approval=False)
+    result = after_restart.execute(action())
+
+    assert result.outcome is Outcome.IN_DOUBT
+    assert (len(calls), sent) == (1, [])
+
+    approvals.retry_failed(store, result.action_id, by="Alex", note="checked: not sent")
+    assert [r.outcome for r in after_restart.execute_approved()] == [Outcome.EXECUTED]
+    assert len(sent) == 1

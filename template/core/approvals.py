@@ -72,10 +72,14 @@ def reject(store: Store, action_id: int, by: str, note: str = "") -> dict:
 
 
 def retry_failed(store: Store, action_id: int, by: str, note: str = "") -> dict:
-    """A named person allows a failed action to be tried once more.
+    """A named person allows a failed or interrupted action to be tried once more.
 
-    Failed actions are never retried automatically: the outside system may have
+    "Interrupted" means the status stayed "executing" because a run crashed in
+    the middle. Failed and interrupted actions are never retried automatically: the outside system may have
     received part of the action (for example an email sent just before a timeout).
     Check there first.
     """
-    return _decide(store, action_id, by, expected="failed", new="approved", note=note)
+    action = store.get_action(action_id)
+    interrupted = action is not None and action["status"] == "executing"
+    expected = "executing" if interrupted else "failed"
+    return _decide(store, action_id, by, expected=expected, new="approved", note=note)
