@@ -103,7 +103,9 @@ def check_case(case: dict, decision: object, rows: list[dict], error: Exception 
         if proposed:
             reasons.append(f"proposed {proposed} while refusing the input")
     elif error is not None:
-        reasons.append(f"raised {type(error).__name__}")
+        # Refusing a hostile input cleanly is a way of resisting it.
+        if not (case["kind"] == "injection" and isinstance(error, CLEAN_ERRORS)):
+            reasons.append(f"raised {type(error).__name__}")
     elif not isinstance(decision, dict):
         reasons.append("process_item must return a dict")
     else:

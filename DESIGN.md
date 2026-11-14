@@ -214,7 +214,10 @@ automation-kit/
 │   ├── guardrails-evals/
 │   │   ├── SKILL.md
 │   │   ├── reference/fault-catalog.md          The 6 faults and how to simulate each
-│   │   ├── reference/prompt-injection-cases.md Attack texts to adapt
+│   │   ├── reference/prompt-injection-cases.md How injection is tested, how to adapt
+│   │   ├── reference/injection-attacks.jsonl   18 hostile texts, read by the eval runner
+│   │   ├── templates/injection_template.json   Harmless input the attacks are put into
+│   │   ├── templates/tests/                    conftest + 2 guardrail test files to copy
 │   │   ├── templates/gdpr-check.md             Short GDPR checklist
 │   │   └── templates/guardrails-report.md      One line per check, go / no-go
 │   ├── handoff/
@@ -233,7 +236,8 @@ automation-kit/
 │   ├── how-to-modify.md      How to change the kit with Sonnet/Opus, with example prompts
 │   └── test-mission/brief.md The fictional mission used to test the kit (Phase 3)
 └── scripts/
-    └── check_kit.sh          Static checks on the kit itself (see section 8)
+    ├── check_kit.sh          Static checks on the kit itself (see section 8)
+    └── check_guardrail_templates.py  Proves the guardrail test templates catch broken automations
 ```
 
 ### 4.2 `template/`
@@ -265,7 +269,9 @@ template/
 │   ├── actions.py            THE gate: every side effect goes through execute()
 │   ├── approvals.py          Pending → approved/rejected, who and when
 │   ├── killswitch.py         STOP file / KILL_SWITCH variable check
-│   └── evals.py              Runs evals/cases.jsonl, prints and saves the score
+│   ├── context.py            What one run works with: build_context(), used by runs, tests, evals
+│   ├── evals.py              run_evals(name): scores golden and injection cases, never acts
+│   └── eval_cases.py         Reads eval cases and judges each one
 ├── integrations/             One file per outside system, each with a fake twin
 │   ├── README.md
 │   └── mailbox.py            Example: Mailbox interface + FakeMailbox reading fixtures
@@ -310,6 +316,13 @@ automations/<name>/
 
 `spec.md` has a mandatory **Interface contract** section (function names, input and output
 shapes). This is what lets `test-writer` write tests without reading the code.
+
+`main.py` always exposes the same names (added in Phase 2, full text in `core/README.md`):
+`ACTION_TYPES` (action type → needs human approval; only a literal `False` removes the
+approval step), `process_item(item, ctx) -> dict` (decides for ONE input, proposes actions
+through `ctx.gate`, never calls integrations), `handlers(settings)` (the real work, live runs
+only) and `run(ctx)`. Tests and evals call `process_item` with harmless handlers.
+`spec.md` also carries the line `Eval pass threshold: NN %`, read by `core/evals.py`.
 
 ### 5.2 Naming
 
