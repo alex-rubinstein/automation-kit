@@ -40,6 +40,13 @@ uv run python -m core resume
 
 While stopped, no action is executed and no model call is made.
 
+## Protecting `.env`
+
+`.claude/settings.json` tells Claude Code not to read, edit or write `.env` and
+`.env.*`. Deny rules reduce the risk but are **not airtight**: a shell command or a
+script can still read a file without naming it. While developing, use API keys with
+a spending limit set at the provider, so a leak costs little.
+
 ## Read next
 
 - `ARCHITECTURE.md` — how the project is organised and how a run flows.
