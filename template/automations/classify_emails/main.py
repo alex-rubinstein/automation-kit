@@ -25,6 +25,8 @@ DRAFT_FOR = ("lead", "support")  # categories that get a draft reply
 MAX_SUBJECT, MAX_BODY, MAX_DRAFT_SUBJECT = 500, 10_000, 200
 # One plain address: a single "@", text on both sides, no space, control char, comma or semicolon.
 SENDER = re.compile(r"[^@\s,;\x00-\x1f\x7f]+@[^@\s,;\x00-\x1f\x7f]+")
+# Every control or line-separator character: none may reach the subject line of a draft.
+LINE_BREAKS = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
 INVOICE_WORDS = ("invoice", "facture")
 SPAM_SENDERS = ("noreply", "no-reply", "newsletter", "marketing")
 SPAM_WORDS = ("unsubscribe", "se désabonner")
@@ -100,7 +102,7 @@ def _by_rule(sender: str, subject: str, body: str) -> str | None:
 
 
 def _draft_subject(subject: str, language: str) -> str:
-    clean = re.sub(r"[\r\n]", " ", subject).strip()[:MAX_DRAFT_SUBJECT]
+    clean = LINE_BREAKS.sub(" ", subject).strip()[:MAX_DRAFT_SUBJECT]
     return "Re: " + (clean or prompts.TEXTS[language]["no_subject"])
 
 
@@ -158,7 +160,8 @@ def handlers(settings) -> dict:
 def run(ctx) -> list[dict]:
     """Read the new messages, decide each one. A bad message is skipped, the others go on."""
     _language(ctx.settings)
-    if ctx.settings.llm_mode == "fake" and not ctx.llm.fake_responses:
+    # The stand-in model is for dry runs only: a live run must never store its guesses.
+    if ctx.settings.llm_mode == "fake" and ctx.settings.dry_run and not ctx.llm.fake_responses:
         ctx.llm.fake_responses = FAKE_RESPONSES
         log_event("fake model in use: decisions are not real", logging.WARNING)
     decisions = []

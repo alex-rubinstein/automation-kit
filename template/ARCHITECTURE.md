@@ -52,7 +52,7 @@ then `uv run python -m core execute` carries out what was approved.
 
 | Automation | What it does | Outside systems | Actions needing approval |
 |---|---|---|---|
-| (none yet) | | | |
+| `classify_emails` | Labels each new email and prepares a draft reply for leads and support | Mailbox (`integrations/mailbox.py`, fake only) | `create_draft_reply` (`apply_label` runs without approval, see `docs/decisions/0001-*`) |
 
 ## Where to look when...
 
