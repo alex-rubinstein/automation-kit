@@ -1,7 +1,5 @@
 """Project settings, read once at the start of a run.
 
-MINIMAL version: just enough for the safety core. See core/README.md ("To complete").
-
 Where values come from:
 - secrets and switches: environment variables (loaded from the .env file if present)
 - mission facts (languages): mission.toml
@@ -21,6 +19,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 _FALSE = {"0", "false", "no", "off"}
+_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 
 
 class ConfigError(Exception):
@@ -41,6 +40,7 @@ class Settings:
     llm_max_retries: int = 2
     llm_max_input_chars: int = 200_000
     anthropic_api_key: str | None = field(default=None, repr=False)  # never printed
+    log_level: str = "INFO"  # DEBUG, INFO, WARNING or ERROR
     client_language: str = ""
     owner_language: str = "fr"
 
@@ -71,6 +71,21 @@ def _number(env: Mapping[str, str], name: str, default: float) -> float:
         raise ConfigError(f"{name} must be a number, got {raw!r}") from None
 
 
+def require_env(names: list[str], env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Return the given variables, or stop with ONE message naming every missing one.
+
+    Use it at the start of an integration:  require_env(["GMAIL_USER", "GMAIL_APP_PASSWORD"])
+    """
+    env = os.environ if env is None else env
+    values = {name: env.get(name, "").strip() for name in names}
+    missing = sorted(name for name, value in values.items() if not value)
+    if missing:
+        raise ConfigError(
+            f"missing required variable(s): {', '.join(missing)}. Add them to the .env file."
+        )
+    return values
+
+
 def load_settings(
     project_root: Path | str | None = None, env: Mapping[str, str] | None = None
 ) -> Settings:
@@ -86,6 +101,12 @@ def load_settings(
     llm_mode = flag("LLM_MODE") or "fake"
     if llm_mode not in ("fake", "live"):
         raise ConfigError(f"LLM_MODE must be 'fake' or 'live', got {llm_mode!r}")
+
+    if llm_mode == "live":
+        require_env(["ANTHROPIC_API_KEY"], env)  # a live model cannot work without its key
+    log_level = flag("LOG_LEVEL").upper() or "INFO"
+    if log_level not in _LOG_LEVELS:
+        raise ConfigError(f"LOG_LEVEL must be one of {_LOG_LEVELS}, got {log_level!r}")
 
     mission: dict = {}
     mission_file = root / "mission.toml"
@@ -114,6 +135,7 @@ def load_settings(
         llm_max_retries=int(_number(env, "LLM_MAX_RETRIES", defaults.llm_max_retries)),
         llm_max_input_chars=int(_number(env, "LLM_MAX_INPUT_CHARS", defaults.llm_max_input_chars)),
         anthropic_api_key=env.get("ANTHROPIC_API_KEY", "").strip() or None,
+        log_level=log_level,
         client_language=str(mission.get("client_language", "")),
         owner_language=str(mission.get("owner_language", "fr")),
     )

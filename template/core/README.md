@@ -21,7 +21,8 @@ It builds an `Action` and gives it to the gate (`actions.py`).
 | `context.py` | What one run works with (settings, database, gate, model). | `build_context(...)`, `recording_handlers(...)` |
 | `evals.py`, `eval_cases.py` | Measures an automation on reference cases, without acting. | `run_evals(name)` returns an `EvalReport` |
 | `store.py` | SQLite file `data/state.db`: actions, audit, model calls, seen inputs. | `Store(path)` |
-| `config.py` | Reads `.env` and `mission.toml` into one `Settings` object. | `load_settings()` |
+| `config.py` | Reads `.env` and `mission.toml` into one `Settings` object. | `load_settings()`, `require_env([...])` |
+| `__main__.py` | The command line. Thin glue: only the gate acts. | `python -m core <command>` |
 | `log.py` | JSON-lines run log and `redact()`. | `setup_logging`, `log_event`, `redact` |
 
 ## Life of an action
@@ -102,15 +103,11 @@ uv run python tests/prove_guards.py  # switches each guard off and checks a test
 Lines marked `# GUARD: <name>` in `actions.py` and `llm.py` are the guards.
 After touching one, run `prove_guards.py`.
 
-## To complete (written minimal on purpose)
+## Command line
 
-`config.py` and `log.py` hold only what the safety core needs. Still to add:
-
-- `config.py`: a check that names every missing required variable at start;
-  settings for each integration (`GMAIL_…`, `HUBSPOT_…`); a `.env.example`.
-- `log.py`: log rotation, a `LOG_LEVEL` setting, tests for `setup_logging`.
-- `__main__.py` (not written yet): the command line `run`, `approvals`,
-  `execute`, `eval`, `costs`, `stop`, `resume` described in `DESIGN.md` 5.4.
+`uv run python -m core <command>`: `run <name> [--live]`, `approvals list|approve|reject|retry`,
+`execute [name]`, `eval <name>`, `costs`, `stop`, `resume`. The list with explanations is at
+the top of `core/__main__.py`. A real run needs both `--live` and `DRY_RUN=false` in `.env`.
 
 ## Known limits
 
