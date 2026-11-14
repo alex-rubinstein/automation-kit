@@ -1,0 +1,115 @@
+"""Project settings, read once at the start of a run.
+
+MINIMAL version: just enough for the safety core. See core/README.md ("To complete").
+
+Where values come from:
+- secrets and switches: environment variables (loaded from the .env file if present)
+- mission facts (languages): mission.toml
+
+Safety rule: when a switch is missing or unreadable, the SAFE value wins
+(dry run stays on, the model stays fake).
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+_FALSE = {"0", "false", "no", "off"}
+
+
+class ConfigError(Exception):
+    """A setting is missing or has a value we cannot understand."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    project_root: Path
+    dry_run: bool = True  # True = nothing is really sent, paid or deleted
+    kill_switch: bool = False  # True = every run refuses to act
+    llm_mode: str = "fake"  # "fake" (free, offline) or "live" (real API, costs money)
+    llm_model: str = "claude-haiku-5-5"
+    llm_budget_per_run_usd: float = 0.50
+    llm_budget_per_month_usd: float = 20.0
+    llm_timeout_s: float = 60.0
+    llm_max_retries: int = 2
+    llm_max_input_chars: int = 200_000
+    anthropic_api_key: str | None = field(default=None, repr=False)  # never printed
+    client_language: str = ""
+    owner_language: str = "fr"
+
+    @property
+    def data_dir(self) -> Path:
+        return self.project_root / "data"
+
+    @property
+    def logs_dir(self) -> Path:
+        return self.project_root / "logs"
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "state.db"
+
+    @property
+    def stop_file(self) -> Path:
+        return self.project_root / "STOP"
+
+
+def _number(env: Mapping[str, str], name: str, default: float) -> float:
+    raw = env.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        raise ConfigError(f"{name} must be a number, got {raw!r}") from None
+
+
+def load_settings(
+    project_root: Path | str | None = None, env: Mapping[str, str] | None = None
+) -> Settings:
+    """Build the settings. Pass `env` in tests to avoid touching the real environment."""
+    root = Path(project_root) if project_root else Path.cwd()
+    if env is None:
+        load_dotenv(root / ".env", override=False)
+        env = os.environ
+
+    def flag(name: str) -> str:
+        return env.get(name, "").strip().lower()
+
+    llm_mode = flag("LLM_MODE") or "fake"
+    if llm_mode not in ("fake", "live"):
+        raise ConfigError(f"LLM_MODE must be 'fake' or 'live', got {llm_mode!r}")
+
+    mission: dict = {}
+    mission_file = root / "mission.toml"
+    if mission_file.exists():
+        mission = tomllib.loads(mission_file.read_text(encoding="utf-8")).get("mission", {})
+
+    defaults = Settings(project_root=root)
+    return Settings(
+        project_root=root,
+        # Only an explicit "false" turns dry run off. Anything else keeps it on.
+        dry_run=flag("DRY_RUN") not in _FALSE,
+        # Any value other than empty or an explicit "false" turns the kill switch on.
+        kill_switch=flag("KILL_SWITCH") not in _FALSE | {""},
+        llm_mode=llm_mode,
+        llm_model=env.get("LLM_MODEL", "").strip() or defaults.llm_model,
+        llm_budget_per_run_usd=_number(
+            env, "LLM_BUDGET_PER_RUN_USD", defaults.llm_budget_per_run_usd
+        ),
+        llm_budget_per_month_usd=_number(
+            env, "LLM_BUDGET_PER_MONTH_USD", defaults.llm_budget_per_month_usd
+        ),
+        llm_timeout_s=_number(env, "LLM_TIMEOUT_S", defaults.llm_timeout_s),
+        llm_max_retries=int(_number(env, "LLM_MAX_RETRIES", defaults.llm_max_retries)),
+        llm_max_input_chars=int(_number(env, "LLM_MAX_INPUT_CHARS", defaults.llm_max_input_chars)),
+        anthropic_api_key=env.get("ANTHROPIC_API_KEY", "").strip() or None,
+        client_language=str(mission.get("client_language", "")),
+        owner_language=str(mission.get("owner_language", "fr")),
+    )

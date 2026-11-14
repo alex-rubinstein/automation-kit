@@ -1,0 +1,25 @@
+[project]
+name = "automation-project"
+version = "0.1.0"
+description = "Client automation project created from automation-kit"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.60",     # official SDK for the AI model (used only by core/llm.py)
+    "python-dotenv>=1.0",  # loads the .env file into environment variables
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+package = false  # this is a set of scripts, not an installable library
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]

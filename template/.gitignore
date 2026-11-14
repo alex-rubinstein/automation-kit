@@ -1,0 +1,20 @@
+# Secrets: never commit them
+.env
+.env.*
+!.env.example
+
+# Local state and logs (may contain personal data)
+data/*
+!data/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Kill switch file (local to each machine)
+STOP
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store

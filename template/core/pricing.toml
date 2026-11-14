@@ -1,0 +1,29 @@
+# Price of each AI model, used by core/llm.py to compute the cost of every call.
+# A model that is not listed here cannot be called (we refuse to spend blind).
+#
+# HOW TO UPDATE: open the source page, copy the "Model pricing" numbers,
+# change verified_on. Do this at every handoff and at least every 3 months.
+
+[meta]
+verified_on = "2026-11-14"
+source = "https://platform.claude.com/docs/en/about-claude/pricing"
+currency = "USD"
+unit = "per 1,000,000 tokens (base input and output prices, no caching, no batch discount)"
+note = "The pricing page lists model names only. Model IDs come from Anthropic's model list."
+
+# Small and cheap: the default for classification and extraction.
+[models."claude-haiku-5-5"]
+input = 0.10
+output = 0.50
+# Prompts above this size are billed at a higher rate.
+long_prompt_over_tokens = 100000
+input_long = 0.50
+output_long = 2.50
+
+[models."claude-sonnet-5-5"]
+input = 2.00
+output = 10.00
+
+[models."claude-opus-5-5"]
+input = 4.00
+output = 20.00
