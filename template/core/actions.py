@@ -7,6 +7,7 @@ questions, always in this order, and stops at the first "no":
     1. kill switch   Is everything stopped?                    -> blocked
     2. idempotency   Was this exact action already handled?    -> duplicate
     3. approval      Does it need a human OK it does not have? -> pending
+                     Is the OK still valid for this exact content? -> pending again
     4. dry run       Are we in simulation mode?                -> "would do"
 
 Only then is the action executed, and the result is written to the audit log.
@@ -19,6 +20,7 @@ Do not split or reword these lines without running that script.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -26,7 +28,7 @@ from enum import StrEnum
 from core import killswitch
 from core.config import Settings
 from core.log import log_event, redact
-from core.store import Store, now
+from core.store import Store, fingerprint, now
 
 # A handler does the real work for one action type (for example: send the email).
 Handler = Callable[[dict], dict | None]
@@ -137,6 +139,12 @@ class Gate:
             outcome = Outcome.REJECTED if status == "rejected" else Outcome.PENDING
             return self._report(row, outcome, "no human approval")
 
+        problem = self._approval_problem(row) if status == "approved" else ""
+        if problem:  # GUARD: approval_integrity
+            self.store.set_status(row["id"], "pending", expected="approved")
+            log_event("approval_invalid", logging.ERROR, action_id=row["id"], problem=problem)
+            return self._report(row, Outcome.PENDING, f"approval no longer valid: {problem}")
+
         if self.settings.dry_run:  # GUARD: dry_run
             return self._report(row, Outcome.DRY_RUN, f"would do: {row['summary']}")
 
@@ -156,6 +164,12 @@ class Gate:
             result=json.dumps(output, default=str), executed_at=now(),
         )
         return self._report(row, Outcome.EXECUTED)
+
+    def _approval_problem(self, row: dict) -> str:
+        """Why an approval must not be trusted any more ("" when it is fine)."""
+        if row["approved_hash"] != fingerprint(row):
+            return "content changed after approval"
+        return ""
 
     def _report(self, row: dict, outcome: Outcome, detail: str = "") -> Result:
         """Write what happened to the audit log and the run log."""

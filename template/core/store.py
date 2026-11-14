@@ -11,6 +11,7 @@ This file only stores and reads. The safety decisions live in core/actions.py.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from datetime import UTC, datetime
@@ -29,7 +30,8 @@ CREATE TABLE IF NOT EXISTS actions (
     status TEXT NOT NULL,
     created_at TEXT NOT NULL,
     decided_by TEXT, decided_at TEXT, decision_note TEXT,
-    executed_at TEXT, result TEXT, error TEXT
+    executed_at TEXT, result TEXT, error TEXT,
+    approved_hash TEXT
 );
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,12 +56,26 @@ CREATE TABLE IF NOT EXISTS seen_items (
 """
 
 # Columns set_status() is allowed to fill in.
-_EXTRA_COLUMNS = {"decided_by", "decided_at", "decision_note", "executed_at", "result", "error"}
+_EXTRA_COLUMNS = {
+    "decided_by", "decided_at", "decision_note", "executed_at", "result", "error",
+    "approved_hash",
+}
 
 
 def now() -> str:
     """Current time in UTC, as text (2026-11-14T09:30:00+00:00)."""
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def fingerprint(action: dict) -> str:
+    """Short signature of what an action will do (type, key and payload).
+
+    Stored when a human approves, checked again just before execution:
+    if anything changed in between, the signatures differ.
+    """
+    content = [action["type"], action["idempotency_key"], action["payload"]]
+    text = json.dumps(content, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 class Store:

@@ -199,3 +199,23 @@ def test_pending_action_created_as_ready_never_executes_without_approval(store, 
 
     assert sent == []
     assert result.outcome is Outcome.PENDING
+
+
+def test_approved_action_whose_content_changed_is_not_executed(store, live):
+    gate, sent = make_gate(store, live)
+    pending = gate.execute(action(body="Approved text"))
+    approvals.approve(store, pending.action_id, by="Alex")
+    store.conn.execute("UPDATE actions SET payload = ?", ('{"body": "Swapped in the database"}',))
+
+    results = gate.execute_approved()
+
+    assert sent == []
+    assert [r.outcome for r in results] == [Outcome.PENDING]
+    assert store.get_action(pending.action_id)["status"] == "pending"  # a human must look again
+
+
+def test_approver_sees_the_full_content_not_only_the_summary(store, live):
+    gate, _ = make_gate(store, live)
+    gate.execute(Action("send_email", {"to": "someone@else.example"}, "k1", "Reply to msg-42"))
+
+    assert "someone@else.example" in approvals.digest(store)

@@ -1,5 +1,8 @@
 """Human approval queue.
 
+An approval is tied to the exact content of the action (see fingerprint in
+core/store.py): the gate refuses to run an approved action whose content changed.
+
 An action that needs approval waits with the status "pending" until a person
 approves or rejects it. Every decision is stored with the person's name and
 the time, and written to the audit log.
@@ -10,7 +13,9 @@ retry_failed(). Automation code must never call them.
 
 from __future__ import annotations
 
-from core.store import Store, now
+import json
+
+from core.store import Store, fingerprint, now
 
 
 class ApprovalError(Exception):
@@ -27,7 +32,10 @@ def digest(store: Store) -> str:
     if not pending:
         return "Nothing is waiting for approval."
     lines = [f"{len(pending)} action(s) waiting for approval:", ""]
-    lines += [f"- [{a['id']}] {a['type']}: {a['summary']}" for a in pending]
+    for a in pending:
+        # Show the full content, not only the summary: the content is what will run.
+        lines.append(f"- [{a['id']}] {a['type']}: {a['summary']}")
+        lines.append(f"    content: {json.dumps(a['payload'], ensure_ascii=False)}")
     return "\n".join(lines)
 
 
@@ -37,8 +45,10 @@ def _decide(store: Store, action_id: int, by: str, *, expected: str, new: str, n
     action = store.get_action(action_id)
     if action is None:
         raise ApprovalError(f"action {action_id} does not exist")
+    # An approval is tied to the exact content seen at this moment.
+    signature = fingerprint(action) if new == "approved" else None
     changed = store.set_status(
-        action_id, new, expected=expected,
+        action_id, new, expected=expected, approved_hash=signature,
         decided_by=by.strip(), decided_at=now(), decision_note=note,
     )
     if not changed:
