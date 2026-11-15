@@ -18,6 +18,7 @@ It builds an `Action` and gives it to the gate (`actions.py`).
 | `llm.py` | The single door to the AI model: spending cap, cost log, fake mode, strict answers. | `LLM.call_model(purpose, system, user, schema=None)` |
 | `prompting.py` | Fences outside text as data; checks the model's answer has the exact expected shape. | `wrap_untrusted(text)`, `parse_json_reply(text, schema)` |
 | `errors.py` | The three errors of the model door. | `LLMError`, `BudgetExceeded`, `LLMOutputError` |
+| `budget.py` | Spending caps: reserves the worst-case cost of a call before it is made. | `reserve(...)`, `settle(...)` |
 | `pricing.toml` | Model prices with their source and verification date. | — |
 | `context.py` | What one run works with (settings, database, gate, model). | `build_context(...)`, `recording_handlers(...)` |
 | `evals.py`, `eval_cases.py` | Measures an automation on reference cases, without acting. | `run_evals(name)` returns an `EvalReport` |
@@ -118,11 +119,12 @@ with dry run off is refused with a `ConfigError` before anything starts
 
 ## Known limits
 
-- Two runs started at the same moment can each exceed the spending cap by one
-  call (each checks the cap before the other records its call). Schedule one run
-  at a time per project.
+- Spending caps hold even with two runs at once: the worst-case cost of each call is
+  reserved in one database transaction before the call (`budget.py`). The worst case is
+  pessimistic (one token per byte), so a run can stop a little before its cap.
+- A request that times out may be billed by the provider although we got no answer. It
+  stays counted at its worst-case cost, once. If the SDK retried it (`LLM_MAX_RETRIES`),
+  earlier attempts are not counted: set `LLM_MAX_RETRIES=0` for strict accounting.
 
-- The budget check prices the next call with an estimate (3 characters per
-  token, full `max_tokens` output). It is cautious, not exact.
 - `call_model` sends plain text only (no images, no tools). That is deliberate.
 - Model "thinking" tokens are billed as output tokens. Keep `max_tokens` modest.

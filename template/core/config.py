@@ -10,6 +10,7 @@ Safety rule: when a switch is missing or unreadable, the SAFE value wins
 
 from __future__ import annotations
 
+import math
 import os
 import tomllib
 from collections.abc import Mapping
@@ -68,9 +69,19 @@ def _number(env: Mapping[str, str], name: str, default: float) -> float:
     if not raw:
         return default
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError:
         raise ConfigError(f"{name} must be a number, got {raw!r}") from None
+    if not math.isfinite(value) or value < 0:  # "nan" or "inf" would switch a cap off
+        raise ConfigError(f"{name} must be a finite number, zero or more, got {raw!r}")
+    return value
+
+
+def _approval_age(env: Mapping[str, str], default: float) -> float:
+    hours = _number(env, "APPROVAL_MAX_AGE_HOURS", default)
+    if not 0 < hours <= 720:  # an approval valid for more than 30 days is no approval
+        raise ConfigError("APPROVAL_MAX_AGE_HOURS must be more than 0 and at most 720 (30 days)")
+    return hours
 
 
 def require_env(names: list[str], env: Mapping[str, str] | None = None) -> dict[str, str]:
@@ -122,9 +133,7 @@ def load_settings(
         dry_run=flag("DRY_RUN") not in _FALSE,
         # Any value other than empty or an explicit "false" turns the kill switch on.
         kill_switch=flag("KILL_SWITCH") not in _FALSE | {""},
-        approval_max_age_hours=_number(
-            env, "APPROVAL_MAX_AGE_HOURS", defaults.approval_max_age_hours
-        ),
+        approval_max_age_hours=_approval_age(env, defaults.approval_max_age_hours),
         llm_mode=llm_mode,
         llm_model=env.get("LLM_MODEL", "").strip() or defaults.llm_model,
         llm_budget_per_run_usd=_number(

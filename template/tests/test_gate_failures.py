@@ -10,6 +10,7 @@ import pytest
 
 from core import approvals, killswitch
 from core.actions import Action, Gate, Outcome
+from core.store import Store
 
 
 def action(key="k1", body="Hello", type="send_email"):
@@ -144,3 +145,19 @@ def test_execute_approved_only_runs_actions_of_its_own_automation(store, live):
     assert gate_b.execute_approved() == []
     assert sent_b == []
     assert [r.outcome for r in gate_a.execute_approved()] == [Outcome.EXECUTED]
+
+
+def test_a_run_with_a_stale_view_cannot_execute_what_another_run_took(live):
+    """Two runs on the same database file, each with its own connection."""
+    first_store, second_store = Store(live.db_path), Store(live.db_path)
+    first, sent_first = make_gate(first_store, live)
+    second, sent_second = make_gate(second_store, live)
+    pending = first.execute(action())
+    approvals.approve(first_store, pending.action_id, by="Alex")
+    stale_view = second_store.get_action(pending.action_id)  # read before the other run acts
+
+    first.execute_approved()
+    late = second._process(stale_view)
+
+    assert (len(sent_first), sent_second) == (1, [])
+    assert late.outcome is Outcome.DUPLICATE

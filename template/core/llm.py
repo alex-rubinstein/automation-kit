@@ -1,7 +1,8 @@
 """The single door to the AI model.
 
 Every model call in the project goes through LLM.call_model(). It adds:
-- a spending cap per run and per month, checked BEFORE each call
+- a spending cap per run and per month: the worst-case cost of each call is reserved
+  BEFORE the call (core/budget.py), so even two runs at once cannot go over
 - one cost row per call in the database (table llm_calls)
 - a timeout and a bounded number of retries (done by the official SDK)
 - a "fake" mode with canned answers, so tests are free and work offline
@@ -23,16 +24,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from core import killswitch
+from core import budget, killswitch
+from core.budget import input_tokens_upper_bound
 from core.config import Settings
-from core.errors import BudgetExceeded, LLMError, LLMOutputError
+from core.errors import LLMError, LLMOutputError
 from core.log import log_event
 from core.prompting import parse_json_reply
 from core.store import Store
 
 PRICING_FILE = Path(__file__).with_name("pricing.toml")
 WARN_AT = 0.8  # warn when 80 % of a budget is used
-CHARS_PER_TOKEN = 3  # cautious estimate used to price a call before making it
 
 
 @dataclass(frozen=True)
@@ -93,16 +94,15 @@ class LLM:
         started = time.monotonic()
         if settings.llm_mode == "fake":
             text, tokens_in, tokens_out, cost = self._fake(purpose, system, user), 0, 0, 0.0
+            self.store.add_llm_call(
+                run_id=self.run_id, automation=self.automation, purpose=purpose, model=model,
+                mode="fake", input_tokens=0, output_tokens=0, cost_usd=0.0,
+                duration_s=round(time.monotonic() - started, 3),
+            )
         else:
-            self._check_budget(model, len(system) + len(user), max_tokens)
-            text, tokens_in, tokens_out = self._live(model, system, user, max_tokens)
-            cost = cost_usd(model, tokens_in, tokens_out, self.pricing)
-        # The call is paid for even if the answer turns out to be unusable: record it first.
-        self.store.add_llm_call(
-            run_id=self.run_id, automation=self.automation, purpose=purpose, model=model,
-            mode=settings.llm_mode, input_tokens=tokens_in, output_tokens=tokens_out,
-            cost_usd=cost, duration_s=round(time.monotonic() - started, 3),
-        )
+            text, tokens_in, tokens_out, cost = self._paid_call(
+                purpose, model, system, user, max_tokens, started
+            )
         warning = self._budget_warning()
         data = parse_json_reply(text, schema) if schema else None
         return LLMResult(text, data, model, tokens_in, tokens_out, cost, warning)
@@ -114,16 +114,34 @@ class LLM:
             ("month", self.store.llm_spend(), self.settings.llm_budget_per_month_usd),
         ]
 
-    def _check_budget(self, model: str, input_chars: int, max_tokens: int) -> None:
-        # Highest plausible cost of the next call: long input estimate + full output.
-        worst = cost_usd(model, input_chars // CHARS_PER_TOKEN + 1, max_tokens, self.pricing)
-        for name, spent, cap in self._budgets():
-            if spent + worst > cap:  # GUARD: budget
-                log_event("llm_budget_exceeded", logging.ERROR, budget=name, spent=spent, cap=cap)
-                raise BudgetExceeded(
-                    f"{name} budget: {spent:.4f} USD spent, next call up to {worst:.4f}, "
-                    f"cap {cap:.2f}. Call not made."
-                )
+    def _paid_call(self, purpose: str, model: str, system: str, user: str, max_tokens: int,
+                   started: float) -> tuple[str, int, int, float]:
+        """Reserve the worst-case cost, call the model, then record the real cost."""
+        settings = self.settings
+        worst = cost_usd(model, input_tokens_upper_bound(system, user), max_tokens, self.pricing)
+        call_id = budget.reserve(
+            self.store, run_id=self.run_id, automation=self.automation, purpose=purpose,
+            model=model, worst_cost=worst, run_cap=settings.llm_budget_per_run_usd,
+            month_cap=settings.llm_budget_per_month_usd,
+        )
+        try:
+            text, tokens_in, tokens_out, stop_reason = self._live(model, system, user, max_tokens)
+        except LLMError as failure:
+            # A request that timed out on our side may still be billed: it stays counted.
+            timed_out = "timeout" in type(failure.__cause__).__name__.lower()
+            budget.settle(
+                self.store, call_id, mode="timeout" if timed_out else "failed",
+                cost_usd=worst if timed_out else 0.0,
+            )
+            raise
+        cost = cost_usd(model, tokens_in, tokens_out, self.pricing)
+        budget.settle(
+            self.store, call_id, mode="live", cost_usd=cost, input_tokens=tokens_in,
+            output_tokens=tokens_out, duration_s=round(time.monotonic() - started, 3),
+        )
+        if stop_reason in ("refusal", "max_tokens"):  # billed and recorded, but unusable
+            raise LLMOutputError(f"model stopped early: {stop_reason}")
+        return text, tokens_in, tokens_out, cost
 
     def _budget_warning(self) -> bool:
         warned = False
@@ -139,7 +157,9 @@ class LLM:
         answer = self.fake_responses[purpose]
         return answer(system, user) if callable(answer) else answer
 
-    def _live(self, model: str, system: str, user: str, max_tokens: int) -> tuple[str, int, int]:
+    def _live(
+        self, model: str, system: str, user: str, max_tokens: int
+    ) -> tuple[str, int, int, str]:
         if self._client is None:
             if not self.settings.anthropic_api_key:
                 raise LLMError("ANTHROPIC_API_KEY is not set: cannot call the model")
@@ -160,13 +180,4 @@ class LLM:
             raise LLMError(f"model call failed: {type(exc).__name__}") from exc
         text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
         usage = response.usage
-        if response.stop_reason in ("refusal", "max_tokens"):
-            # Still billed: record the cost, then fail.
-            self.store.add_llm_call(
-                run_id=self.run_id, automation=self.automation, purpose="(failed)", model=model,
-                mode="live", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens,
-                cost_usd=cost_usd(model, usage.input_tokens, usage.output_tokens, self.pricing),
-                duration_s=0.0,
-            )
-            raise LLMOutputError(f"model stopped early: {response.stop_reason}")
-        return text, usage.input_tokens, usage.output_tokens
+        return text, usage.input_tokens, usage.output_tokens, response.stop_reason

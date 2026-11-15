@@ -34,7 +34,7 @@ code. If one is missing, moved, weakened or commented out, that is a **blocker**
 | A8 | After a crash an action left in `executing` is never re-run: outcome `in_doubt`, error log `action_in_doubt`. A failed action is not retried automatically. | the `HANDLED` branch; `approvals.retry_failed` |
 | A9 | Idempotency keys are unique per automation. | `UNIQUE (automation, idempotency_key)`; `get_action_by_key(self.automation, ...)` |
 | A10 | `execute_approved` runs only the approved actions of its own automation and of registered types. | `row["automation"] == self.automation` |
-| A11 | The spending cap is checked before each model call; a model without a price is refused; oversized input is refused. | `# GUARD: budget`, `cost_usd`, `llm_max_input_chars` in `core/llm.py` |
+| A11 | The worst-case cost of each model call is reserved before the call, in one transaction with the cap check; a model without a price is refused; oversized input is refused. | `# GUARD: budget` in `core/budget.py`; `_paid_call`, `cost_usd`, `llm_max_input_chars` in `core/llm.py` |
 | A12 | The audit table refuses updates and deletions. | triggers `audit_no_update`, `audit_no_delete` |
 | A13 | A dry run leaves only previews: a new action is stored with status `simulated` under `<key>#dry-run:<run id>`; a `simulated` row is never executed or approved. | `# GUARD: dry_run_leaves_nothing_executable` in `Gate.execute`; the `simulated` branch of `_process` |
 | A14 | The fake model is refused in a real run: `LLM_MODE=fake` with dry run off raises `ConfigError` before a context exists. The opt-in `allow_fake_model_live` is never read from the environment. | `# GUARD: fake_model_live_refused` in `build_context`; `load_settings` |

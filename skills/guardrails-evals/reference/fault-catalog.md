@@ -56,8 +56,8 @@ Write these in the guardrails report under "Known limits". They are accepted, no
 
 | Limit | What can happen | How to live with it |
 |---|---|---|
-| **Spending cap and concurrent runs** | Two runs started at the same moment each check the cap before either records its call. Each can exceed the cap by one call. | Schedule one run at a time per project (one cron line, no overlap). The overshoot is at most one call per extra run. |
-| Budget check uses an estimate | The cost of the next call is estimated (3 characters per token, full `max_tokens`). It is cautious, not exact. | Keep `max_tokens` modest; watch `costs` after the first real runs. |
+| Timed-out model calls | A request that times out may still be billed. It is counted once at its worst-case cost; attempts retried by the SDK before it are not counted. | Set `LLM_MAX_RETRIES=0` for strict accounting; compare `costs` with the provider's invoice each month. |
+| Worst-case cost is pessimistic | Before each call its worst-case cost is reserved (one token per byte, full `max_tokens`, higher price tier if it could apply). A run can stop a little before its cap. | Keep `max_tokens` modest. Two runs at once cannot go over a cap. |
 | `KILL_SWITCH` variable is read at start | A long run does not see a variable changed after it started. | Use the `STOP` file to stop a run in progress: it is checked before every action and model call. |
 | An action stuck in `executing` | After a crash the gate cannot know whether the action happened. | It is reported `in_doubt` and never re-run. A person checks the outside system, then `retry_failed`. |
 | Direct calls are a convention | Nothing technical stops code from calling an API without the gate. | The `critic` agent searches for direct calls; integrations expose their acting functions only as handlers. |

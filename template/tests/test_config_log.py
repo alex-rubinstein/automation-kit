@@ -75,3 +75,24 @@ def test_log_level_filters_and_setup_twice_does_not_duplicate_lines(settings):
 
 def test_redact_masks_ibans():
     assert redact("pay to FR76 3000 6000 0112 3456 7890 189 today") == "pay to [iban] today"
+
+
+GUARD_NUMBERS = [
+    "LLM_BUDGET_PER_RUN_USD", "LLM_BUDGET_PER_MONTH_USD", "LLM_TIMEOUT_S", "APPROVAL_MAX_AGE_HOURS",
+]
+
+
+@pytest.mark.parametrize("name", GUARD_NUMBERS)
+@pytest.mark.parametrize("value", ["nan", "inf", "-1"])
+def test_numbers_that_would_switch_a_guard_off_are_refused(tmp_path, name, value):
+    with pytest.raises(ConfigError, match=name):
+        load_settings(tmp_path, env={name: value})
+
+
+def test_approval_validity_is_bounded(tmp_path):
+    for value in ("0", "721"):
+        with pytest.raises(ConfigError, match="APPROVAL_MAX_AGE_HOURS"):
+            load_settings(tmp_path, env={"APPROVAL_MAX_AGE_HOURS": value})
+
+    one_day = load_settings(tmp_path, env={"APPROVAL_MAX_AGE_HOURS": "24"})
+    assert one_day.approval_max_age_hours == 24

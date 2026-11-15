@@ -118,8 +118,7 @@ root (`touch STOP`); delete it to resume. `test_kill_switch_stops_everything` is
 
 Fill [templates/guardrails-report.md](templates/guardrails-report.md). Re-run
 `uv run pytest automations/<name> -q` now and copy the real numbers. Add the known limits
-from the fault catalog that apply (always include the one on concurrent runs and the
-spending cap). End with GO or NO-GO, then give Alex a summary in `owner_language`:
+from the fault catalog that apply. End with GO or NO-GO, then give Alex a summary in `owner_language`:
 decision, what failed, what he must decide.
 
 ## Light mode (hackathons)

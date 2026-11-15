@@ -113,7 +113,7 @@ def test_shipped_price_list_is_readable_and_has_the_default_model(settings):
 # ---- clean failures (fault injection) --------------------------------------
 
 
-@pytest.mark.parametrize("error", [TimeoutError("slow"), ConnectionError("down"), RuntimeError()])
+@pytest.mark.parametrize("error", [ConnectionError("down"), RuntimeError()])
 def test_api_failure_becomes_one_clean_error_and_costs_nothing(store, settings, error):
     llm = live_llm(store, settings, StubClient(error=error))
 
