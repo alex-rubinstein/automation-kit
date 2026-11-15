@@ -38,7 +38,8 @@ To respect the retention period agreed with the client, add a monthly line (here
 Rules:
 
 - **One run at a time.** Leave enough time between two lines so they never overlap.
-  Two simultaneous runs can each go over the spending cap by one model call.
+  Two runs at once are safe (no action runs twice, no cap is passed), but they wait for
+  each other on the database and their logs get mixed.
 - `--live` does nothing while `.env` says `DRY_RUN=true`. Keep it that way for the
   first week and read `logs/` every day; then switch.
 - Approvals are given by a person: `uv run python -m core approvals list`, then
