@@ -63,6 +63,8 @@ class FakeMailbox:
             missing = [field for field in REQUIRED_FIELDS if field not in message]
             if missing:
                 raise MailboxError(f"{path.name} has no {missing}")
+            if not isinstance(message["id"], str) or not message["id"]:
+                raise MailboxError(f"{path.name}: 'id' must be a non-empty text")
             if message["id"] not in self.labels:  # a labelled message is no longer "new"
                 messages.append(message)
         return messages

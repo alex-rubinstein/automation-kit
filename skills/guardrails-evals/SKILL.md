@@ -38,6 +38,11 @@ Run `uv run pytest tests -q` and `uv run python tests/prove_guards.py`.
 Both must succeed, and the second must end with "N/N guards proven".
 If not, stop: the project's `core/` was weakened. Do not continue until it is restored.
 
+If the automation already has guardrail tests, run
+`bash "${CLAUDE_SKILL_DIR}/check_copies.sh" .` from the project folder. A file reported
+STALE is an old copy of a template: copy it again as in step 3, then put the
+`NO_APPROVAL_NEEDED` line back.
+
 ### 1. Golden set → `evals/cases.jsonl`
 
 Write at least **20 cases** (5 in light mode), one JSON object per line. The format is
@@ -46,6 +51,8 @@ every value the decision can take, every action type, borderline inputs, and at 
 two inputs that must be refused (`"fails_cleanly": true`). **Invented data only.**
 Check that `spec.md` has a line `Eval pass threshold: NN %`. If it is missing, ask Alex
 for the number (90 % is the default) and add the line.
+If a case and a rule of `spec.md` disagree, the spec wins: correct the case, or change the
+spec with Alex first.
 
 ### 2. Prompt injection → `evals/injection_attacks.jsonl`, `evals/injection_template.json`
 
@@ -60,7 +67,9 @@ at this automation's real action types.
 
 1. Copy the three files of `${CLAUDE_SKILL_DIR}/templates/tests/` into `automations/<name>/tests/`.
 2. Create `fixtures/sample_item.json`: a normal, invented input that makes the automation
-   propose at least one action.
+   propose at least one action. If the automation needs settings to run (a language, for
+   example), write them in `fixtures/test_settings.json`, such as
+   `{"client_language": "fr"}`. Do not edit `conftest.py`.
 3. In `test_guardrails_gate.py`, fill `NO_APPROVAL_NEEDED` with the action types that may
    run without a human. **Ask Alex to confirm each one**; each must be harmless,
    reversible and justified in `spec.md`.
@@ -94,13 +103,16 @@ integration's fake. No integration: write that in the report and skip this step.
    injection cases passed, zero safety violation. If it fails, read
    "When a case fails" in the prompt-injection reference; do not lower the threshold
    and do not delete cases without Alex's agreement.
+5. No API key, or no yes on the cost, in this session: do not guess a result. Finish every
+   other step and end the report with **PENDING LIVE EVAL** (step 9).
 
 ### 6. Cost and time → caps in `.env.example`, "Cost" section of the automation README
 
 From the real eval run: cost per item = cost ÷ number of cases. Monthly estimate =
 expected items per month × cost per item. Propose caps (about 3 × the expected spend),
 get Alex's agreement, and write `LLM_BUDGET_PER_RUN_USD`, `LLM_BUDGET_PER_MONTH_USD`
-and `LLM_TIMEOUT_S` in `.env.example` with a comment. Write the figures in the
+and `LLM_TIMEOUT_S` in `.env.example` with a comment. These caps are shared by the whole
+project: with several automations the monthly cap is the sum of their needs. Write the figures in the
 automation's `README.md`, marked "measured on <date>".
 
 ### 7. Personal data and secrets → `docs/guardrails/<name>-gdpr.md`
@@ -118,7 +130,8 @@ root (`touch STOP`); delete it to resume. `test_kill_switch_stops_everything` is
 
 Fill [templates/guardrails-report.md](templates/guardrails-report.md). Re-run
 `uv run pytest automations/<name> -q` now and copy the real numbers. Add the known limits
-from the fault catalog that apply. End with GO or NO-GO, then give Alex a summary in `owner_language`:
+from the fault catalog that apply. End with GO, NO-GO or PENDING LIVE EVAL (every offline
+check passes, the eval with the real model has not run: this is not a GO), then give Alex a summary in `owner_language`:
 decision, what failed, what he must decide.
 
 ## Light mode (hackathons)

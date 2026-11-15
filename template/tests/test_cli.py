@@ -144,8 +144,21 @@ def test_command_line_never_calls_a_handler_itself():
     source = inspect.getsource(cli)
 
     assert source.count("handlers(") == 1
-    assert "build_context(name, settings, module.ACTION_TYPES, module.handlers(settings))" in source
+    assert "module.ACTION_TYPES, module.handlers(settings), fake_responses=fake" in source
     banned = ("._registry", "handler(payload", "requests", "httpx", "smtplib", "subprocess")
     for forbidden in banned:
         assert forbidden not in source
     assert source.count(".gate.") == 1 and ".gate.execute_approved()" in source
+
+
+def test_dry_run_uses_the_canned_answers_of_the_automation(monkeypatch, settings, capsys):
+    def run(ctx):
+        return [{"answer": ctx.llm.call_model("greet", "system", "user").text}]
+
+    module = SimpleNamespace(
+        ACTION_TYPES={}, handlers=lambda settings: {}, run=run, FAKE_RESPONSES={"greet": "hello"}
+    )
+    monkeypatch.setattr(cli, "load_automation", lambda name: module)
+
+    assert cli.main(["run", "toy"], settings) == 0
+    assert "1 item(s) processed" in capsys.readouterr().out

@@ -96,3 +96,10 @@ def test_approval_validity_is_bounded(tmp_path):
 
     one_day = load_settings(tmp_path, env={"APPROVAL_MAX_AGE_HOURS": "24"})
     assert one_day.approval_max_age_hours == 24
+
+
+def test_client_language_can_come_from_the_environment(tmp_path):
+    (tmp_path / "mission.toml").write_text('[mission]\nclient_language = ""\n')
+
+    assert load_settings(tmp_path, env={"CLIENT_LANGUAGE": "FR"}).client_language == "fr"
+    assert load_settings(tmp_path, env={}).client_language == ""

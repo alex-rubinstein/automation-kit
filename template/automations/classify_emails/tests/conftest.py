@@ -6,6 +6,9 @@ its folder, so there is nothing to edit here.
 It needs one file: fixtures/sample_item.json, a normal input that makes the
 automation propose at least one action (with the canned model answers of
 main.FAKE_RESPONSES). Use invented data only.
+
+If the automation needs settings to run (for example a language), write them in
+fixtures/test_settings.json, for example {"client_language": "fr"}.
 """
 
 from __future__ import annotations
@@ -42,6 +45,8 @@ class World:
         self.free = {name for name, needs in self.types.items() if needs is False}
         sample = FOLDER / "fixtures" / "sample_item.json"
         self.sample: dict = json.loads(sample.read_text(encoding="utf-8"))
+        needs = FOLDER / "fixtures" / "test_settings.json"  # optional
+        self.needs: dict = json.loads(needs.read_text(encoding="utf-8")) if needs.exists() else {}
         self.executed: list[tuple[str, dict]] = []
         self.store = Store(root / "data" / "state.db")
 
@@ -53,12 +58,9 @@ class World:
         Extra keyword arguments change settings, for example dry_run=True.
         """
         recorders, _ = recording_handlers(self.types, self.executed)
-        # classify_emails refuses to run without a language: tests use French, like the mission.
-        base = Settings(
-            project_root=self.root, dry_run=False, client_language="fr",
-            allow_fake_model_live=True,  # tests only: a real run refuses the fake model
-        )
-        config = replace(base, **settings)
+        # Tests act "for real" with the fake model, so they opt in explicitly.
+        base = Settings(project_root=self.root, dry_run=False, allow_fake_model_live=True)
+        config = replace(base, **{**self.needs, **settings})
         if fake_responses is None:
             fake_responses = getattr(MAIN, "FAKE_RESPONSES", None)
         return build_context(

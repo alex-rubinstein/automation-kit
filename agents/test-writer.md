@@ -40,9 +40,12 @@ You work from the spec, not from the code.
      idempotency keys follow the formula written there.
 3. Use only the fake model (`fake_responses`) and `recording_handlers`. No network, no
    real handler, no sleep, no randomness. Invented data only, with `.example` addresses.
-4. Keep each test short: arrange, act, assert, with a blank line between the three.
+4. Helpers shared by several test files go in `automations/<name>/tests/helpers_<name>.py`
+   and are imported by their full path, `from automations.<name>.tests.helpers_<name>
+   import ...` (a short import does not work in this project).
+5. Keep each test short: arrange, act, assert, with a blank line between the three.
    Split the file if it passes 200 lines.
-5. Run `uv run pytest automations/<name>/tests/test_spec.py -q` and `uv run ruff check
+6. Run `uv run pytest automations/<name>/tests/test_spec.py -q` and `uv run ruff check
    automations/<name>/tests`. Before the code exists the tests must fail because the
    function or module is missing, not because of a mistake in the test file.
 

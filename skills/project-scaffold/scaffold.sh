@@ -48,6 +48,7 @@ find . -type f \
   ! -path './.venv/*' ! -path '*/__pycache__/*' \
   ! -path './.pytest_cache/*' ! -path './.ruff_cache/*' \
   ! -path './data/*.db' ! -path './logs/*.jsonl' \
+  ! -path './docs/guardrails/classify_emails-*' ! -path './automations/*/evals/results/*' \
   ! -name '.env' ! -name 'STOP' ! -name '.DS_Store' -print |
 while IFS= read -r file; do
   relative="${file#./}"

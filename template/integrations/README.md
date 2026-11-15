@@ -20,6 +20,14 @@ Each file holds:
   `handlers()` of an automation, so that the gate in `core/actions.py` decides whether
   they run. `process_item` calls no integration at all.
 
+## Choosing the fake or the real one
+
+Each integration file offers one function, `get_<system>(settings)`, that returns the
+object to use. It returns the fake unless the real one is asked for explicitly with a
+variable such as `MAILBOX_MODE=real` (read with `require_env`, together with the
+credentials). Automations call that function inside `run()` and `handlers()`; they never
+build a real client themselves. Until a real class exists, the function returns the fake.
+
 ## What is here
 
 | File | System | Reads | Acts |

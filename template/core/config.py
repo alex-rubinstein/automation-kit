@@ -35,8 +35,8 @@ class Settings:
     approval_max_age_hours: float = 72.0  # an older approval must be given again
     llm_mode: str = "fake"  # "fake" (free, offline) or "live" (real API, costs money)
     llm_model: str = "claude-haiku-5-5"
-    llm_budget_per_run_usd: float = 0.50
-    llm_budget_per_month_usd: float = 20.0
+    llm_budget_per_run_usd: float = 0.10  # small on purpose: raise it knowingly in .env
+    llm_budget_per_month_usd: float = 5.0
     llm_timeout_s: float = 60.0
     llm_max_retries: int = 2
     llm_max_input_chars: int = 200_000
@@ -147,6 +147,7 @@ def load_settings(
         llm_max_input_chars=int(_number(env, "LLM_MAX_INPUT_CHARS", defaults.llm_max_input_chars)),
         anthropic_api_key=env.get("ANTHROPIC_API_KEY", "").strip() or None,
         log_level=log_level,
-        client_language=str(mission.get("client_language", "")),
+        # mission.toml is the normal place; the variable is for trying an example quickly.
+        client_language=flag("CLIENT_LANGUAGE") or str(mission.get("client_language", "")),
         owner_language=str(mission.get("owner_language", "fr")),
     )

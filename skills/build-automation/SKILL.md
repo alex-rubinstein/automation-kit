@@ -56,6 +56,12 @@ Rules for the spec:
   the client's tools) is an action type. Nothing visible happens outside an action.
 - Rules first: write which cases are decided without the model.
 
+- An automation that writes text for the client reads `ctx.settings.client_language` when
+  it runs and raises `ConfigError` if it is empty or unsupported. Never hard-code a
+  language, and never fill `mission.toml` only to make a build pass.
+- The spec must stay under 200 lines. When it grows, move the acceptance cases
+  (section 7) to `spec-cases.md` next to it and link that file from the spec.
+
 **Stop here.** Give Alex a summary in `owner_language` (what it does, what it never
 does, what waits for approval, expected cost) and wait for an explicit yes. Then set the
 status to `APPROVED by Alex on <date>`. Do not write any test or code before that.
@@ -72,6 +78,8 @@ Call the `test-writer` agent with one instruction: the path of `spec.md`. It wri
 
 Run `uv run pytest automations/<name> -q`. The tests must **fail**, and for the right
 reason (the function does not exist or returns nothing yet), not because of a typo.
+Do not commit yet: the project rule is "tests green before each commit", so these tests
+and the code that makes them pass go into the same commit, after step 5.
 
 ### 4. Write the code
 
@@ -110,8 +118,13 @@ Call the `critic` agent on `automations/<name>/` and the integrations it uses.
 
 - Blocker or major finding: write a test that fails because of it, then fix it.
 - Minor finding: fix it, or list it under "Known limits" in the automation's README.
-- Call the critic again after fixing. After two rounds without the verdict "ship",
-  stop and show Alex the remaining findings.
+- Call the critic again after fixing. After two rounds without the verdict "ship", stop:
+  show Alex the remaining findings; he decides whether another round is worth it.
+- A finding whose cause is in `core/`: do not change `core/` and do not work around it in
+  the automation. The outcome is "blocked by core": write the finding, the failing
+  scenario and a proposed change for Alex, then stop.
+- A finding that contradicts a decision written in the approved spec: do not apply it.
+  List it for Alex with both positions.
 
 ### 8. Documents
 

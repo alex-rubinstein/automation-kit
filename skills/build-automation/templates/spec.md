@@ -2,7 +2,8 @@
      The spec is the contract. Tests are written from THIS FILE ONLY, by someone who
      never sees the code. So every shape, name and expected result must be written
      here. No "TBD" may remain in sections 3 to 8 when Alex approves it.
-     Delete these comments and the example rows once the section is filled. -->
+     Delete these comments and the example rows once the section is filled.
+     Keep this file under 200 lines: if needed, move section 7 to spec-cases.md. -->
 
 # Spec — `<automation_name>`
 
@@ -96,6 +97,18 @@ def run(tmp_path, item, fake_answers, dry_run=False):
     decision = main.process_item(item, ctx)
     return decision, executed, ctx              # ctx.store.list_actions() lists what was proposed
 ```
+
+### 3.6 Run, handlers and helpers
+
+<!-- Everything else the tests must be able to reach. Delete the rows that do not apply. -->
+
+| Name | Signature | What it does |
+|---|---|---|
+| `run` | `run(ctx) -> list[dict]` | reads the inputs with …, calls `process_item` for each, skips an item on `ValueError` or `LLMError` |
+| `handlers` | `handlers(settings) -> dict` | one function per action type; each one calls … |
+| `get_<system>` | `get_<system>(settings)` | returns the integration to use: the fake unless … |
+
+Fixed texts shown to the client live in `prompts.py`, one set per language. Keys: <!-- e.g. `label_summary`, `reply_lead` -->
 
 ## 4. Failure behaviour
 

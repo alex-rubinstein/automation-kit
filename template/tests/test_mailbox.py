@@ -57,3 +57,6 @@ def test_outage_and_broken_files_raise_one_clear_error(tmp_path):
     (tmp_path / "bad.json").write_text('{"id": "x"}')
     with pytest.raises(MailboxError, match="sender"):
         FakeMailbox(tmp_path).list_new()
+    write_message(tmp_path, "bad", id=["not", "text"])
+    with pytest.raises(MailboxError, match="'id' must be"):
+        FakeMailbox(tmp_path).list_new()

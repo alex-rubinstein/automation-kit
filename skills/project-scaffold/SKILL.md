@@ -38,7 +38,8 @@ It runs only when Alex types `/project-scaffold` (it creates many files).
    The script never overwrites: files that already exist (for example `mission.toml`
    and `deliverables/` from `mission-kickoff`) are kept. It refuses a folder that holds
    anything other than a mission folder. If it refuses, show its message to Alex; do not
-   work around it.
+   work around it. The example automation `classify_emails` is copied as a model to read,
+   without its guardrails report: it is not cleared in the new project.
 4. **Fill `mission.toml`**: `client_name`, `client_language`, `mission_type`. Keep
    `owner_language` and `[pricing]` as they are unless Alex says otherwise.
 5. **Install and check**, from the target folder:

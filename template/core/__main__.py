@@ -49,7 +49,10 @@ def automation_names(settings: Settings) -> list[str]:
 
 def open_context(name: str, settings: Settings) -> tuple[object, Context]:
     module = load_automation(name)
-    ctx = build_context(name, settings, module.ACTION_TYPES, module.handlers(settings))
+    fake = getattr(module, "FAKE_RESPONSES", None)  # canned answers: fake mode only
+    ctx = build_context(
+        name, settings, module.ACTION_TYPES, module.handlers(settings), fake_responses=fake
+    )
     return module, ctx
 
 

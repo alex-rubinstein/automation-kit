@@ -48,7 +48,10 @@ golden set does not contain).
 
 ## Decision
 
-**GO / NO-GO**
+**GO / NO-GO / PENDING LIVE EVAL**
+
+- PENDING LIVE EVAL: every other check passes, but the eval with the real model has not
+  run (no API key or no agreement on its cost). Nothing may go live in this state.
 
 - GO needs: every check PASS or validly skipped, evals run with the live model, GDPR check OK.
 - Conditions attached to a GO (for example "one run at a time", "first week in dry run"): …

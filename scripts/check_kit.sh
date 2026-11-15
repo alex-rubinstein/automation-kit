@@ -68,8 +68,13 @@ if grep -rIil "fable" skills agents template --exclude-dir=.venv --exclude=uv.lo
   fail "a skill, agent or template file mentions a specific model family by name"
 fi
 
+echo "7. Copies of the guardrail test templates are up to date"
+bash skills/guardrails-evals/check_copies.sh template > /tmp/check_kit_copies.$$ 2>&1 \
+  || { cat /tmp/check_kit_copies.$$; fail "stale copies of guardrail test templates"; }
+rm -f /tmp/check_kit_copies.$$
+
 if [ "${1:-}" = "--full" ]; then
-  echo "7. Template: tests, linter, guard proofs, guardrail templates"
+  echo "8. Template: tests, linter, guard proofs, guardrail templates"
   export PATH="$HOME/.local/bin:$PATH"
   ( cd template && uv run pytest -q >/dev/null 2>&1 ) || fail "template: pytest"
   ( cd template && uv run ruff check . >/dev/null 2>&1 ) || fail "template: ruff"
