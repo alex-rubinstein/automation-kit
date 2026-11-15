@@ -30,6 +30,8 @@ Date: … · Filled by: … · Client contact for data questions: …
 | Question | Answer |
 |---|---|
 | How long are `data/state.db` and `logs/` kept? Who deletes them, and how? | |
+| Who runs `uv run python -m core purge --older-than <days> --confirm`, and how often? (It deletes dry-run previews and erases the content of finished actions older than that. Old log files are deleted by hand.) | |
+| Are there old actions still waiting for a decision? (`purge` never touches them: reject or handle them first.) | |
 | How long does the AI provider keep the data sent to it (see its current data-retention terms)? | |
 | What happens to the data when the mission ends? | |
 

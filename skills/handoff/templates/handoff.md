@@ -70,7 +70,8 @@ and tells you. Where to change it.*
 ## Your data
 
 *Which personal data is processed, where it is stored, how long it is kept, who can see
-it, what is sent to the AI provider. How to delete it.*
+it, what is sent to the AI provider. How old data is erased (the `purge` command: who
+runs it, how often, after how many days).*
 
 ## If something goes wrong
 

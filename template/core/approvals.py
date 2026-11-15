@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 
+from core.log import redact
 from core.store import Store, fingerprint, now
 
 
@@ -56,7 +57,7 @@ def _decide(store: Store, action_id: int, by: str, *, expected: str, new: str, n
             f"action {action_id} is '{action['status']}', expected '{expected}': nothing changed"
         )
     store.add_audit(
-        new, action_id=action_id, run_id=action["run_id"], detail=f"by {by.strip()}. {note}"
+        new, action_id=action_id, run_id=action["run_id"], detail=redact(f"by {by.strip()}. {note}")
     )
     return store.get_action(action_id)
 

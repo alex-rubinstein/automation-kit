@@ -29,6 +29,12 @@ A machine that stays on: the client's office computer, or a small rented server
 
 Find the full path of uv with `which uv`.
 
+To respect the retention period agreed with the client, add a monthly line (here 90 days):
+
+```
+0 6 1 * * cd /full/path/to/project && /full/path/to/uv run python -m core purge --older-than 90 --confirm >> logs/cron.log 2>&1
+```
+
 Rules:
 
 - **One run at a time.** Leave enough time between two lines so they never overlap.

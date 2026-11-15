@@ -10,6 +10,7 @@
     eval <name>                run the evals and print the report
     costs                      model spending this month, per automation
     stop [reason] / resume     kill switch on / off
+    purge --older-than DAYS [--confirm]   erase old personal data (see core/purge.py)
 
 This file is thin glue. It never acts on the outside world itself: the handlers of
 an automation are only handed to build_context(), and only the gate
@@ -23,7 +24,7 @@ import importlib
 import sys
 from dataclasses import replace
 
-from core import approvals, killswitch
+from core import approvals, killswitch, purge
 from core.config import ConfigError, Settings, load_settings
 from core.context import AUTOMATION_NAME, Context, build_context
 from core.evals import run_evals
@@ -168,6 +169,10 @@ def build_parser() -> argparse.ArgumentParser:
     stop.add_argument("reason", nargs="?", default="stopped from the command line")
     stop.set_defaults(handler=cmd_stop)
     commands.add_parser("resume", help="kill switch off").set_defaults(handler=cmd_resume)
+    cleanup = commands.add_parser("purge", help="erase old personal data (local database)")
+    cleanup.add_argument("--older-than", type=int, required=True, metavar="DAYS")
+    cleanup.add_argument("--confirm", action="store_true", help="erase (default: only count)")
+    cleanup.set_defaults(handler=purge.command)
     return parser
 
 

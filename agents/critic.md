@@ -37,6 +37,7 @@ code. If one is missing, moved, weakened or commented out, that is a **blocker**
 | A11 | The worst-case cost of each model call is reserved before the call, in one transaction with the cap check; a model without a price is refused; oversized input is refused. | `# GUARD: budget` in `core/budget.py`; `_paid_call`, `cost_usd`, `llm_max_input_chars` in `core/llm.py` |
 | A12 | The audit table refuses updates and deletions. | triggers `audit_no_update`, `audit_no_delete` |
 | A13 | A dry run leaves only previews: a new action is stored with status `simulated` under `<key>#dry-run:<run id>`; a `simulated` row is never executed or approved. | `# GUARD: dry_run_leaves_nothing_executable` in `Gate.execute`; the `simulated` branch of `_process` |
+| A15 | `purge` only changes the local database: it imports no gate, integration or model, and never touches actions still waiting for a person. | imports and the `FINISHED` / `OPEN` conditions of `core/purge.py` |
 | A14 | The fake model is refused in a real run: `LLM_MODE=fake` with dry run off raises `ConfigError` before a context exists. The opt-in `allow_fake_model_live` is never read from the environment. | `# GUARD: fake_model_live_refused` in `build_context`; `load_settings` |
 
 ## Part B — Does the automation respect the gate?

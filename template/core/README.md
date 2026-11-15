@@ -19,6 +19,7 @@ It builds an `Action` and gives it to the gate (`actions.py`).
 | `prompting.py` | Fences outside text as data; checks the model's answer has the exact expected shape. | `wrap_untrusted(text)`, `parse_json_reply(text, schema)` |
 | `errors.py` | The three errors of the model door. | `LLMError`, `BudgetExceeded`, `LLMOutputError` |
 | `budget.py` | Spending caps: reserves the worst-case cost of a call before it is made. | `reserve(...)`, `settle(...)` |
+| `purge.py` | Erases old personal data from the local database. Executes nothing. | `purge(store, days, confirm)` |
 | `pricing.toml` | Model prices with their source and verification date. | — |
 | `context.py` | What one run works with (settings, database, gate, model). | `build_context(...)`, `recording_handlers(...)` |
 | `evals.py`, `eval_cases.py` | Measures an automation on reference cases, without acting. | `run_evals(name)` returns an `EvalReport` |
@@ -112,7 +113,7 @@ After touching one, run `prove_guards.py`.
 ## Command line
 
 `uv run python -m core <command>`: `run <name> [--live]`, `approvals list|approve|reject|retry`,
-`execute [name]`, `eval <name>`, `costs`, `stop`, `resume`. The list with explanations is at
+`execute [name]`, `eval <name>`, `costs`, `stop`, `resume`, `purge --older-than DAYS [--confirm]`. The list with explanations is at
 the top of `core/__main__.py`. A real run needs `--live`, `DRY_RUN=false` and `LLM_MODE=live` in `.env`: the fake model
 with dry run off is refused with a `ConfigError` before anything starts
 (`docs/decisions/0003-*`). Tests opt in with `Settings(allow_fake_model_live=True)`.
