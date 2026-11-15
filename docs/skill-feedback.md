@@ -41,3 +41,9 @@ Format: `[source] what happened`. Source is skill, agent or code.
 35. [skill] mission-kickoff does not say how to score or present a process the client refuses to automate (the quotes); it was scored and marked "écarté" on my own initiative.
 36. [skill] mission-kickoff asks for a quick win that "fits in 2 days or less" but the sizes (S, M, L) come from scope-and-quote's estimation guide, which runs later, so the choice is a guess.
 37. [skill] mission-kickoff says "one page" with no measure; the template with a 6-row table came to 58 lines.
+38. [skill] scope-and-quote does not say how to spread the fixed lines and contingency over the milestones; I added 15 % to each milestone's days to land on the 18-day total.
+39. [skill] estimation-guide defines the "high" running cost as "the larger model" without saying which (haiku to sonnet, sonnet to opus); I took the next tier up.
+40. [skill] estimation-guide asks to convert USD to the client's currency "with a stated rate" but gives no rate or source; I assumed 0.92 EUR per USD and flagged it.
+41. [skill] contradiction: the proposal template says a cap keeps the high figure from being exceeded, guardrails-evals says caps are about 3 times the expected spend; here high is 10 times expected, so I set the cap at the high figure.
+42. [skill] the proposal template also has "Alex <family name>" with no source for it (same gap as entry 34).
+43. [skill] estimation-guide has no rule for an automation whose reference exists in the kit but whose real integration does not (A1): "middle of the range unless you can say why" left me choosing the low end of M.
