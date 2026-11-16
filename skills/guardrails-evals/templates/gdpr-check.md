@@ -1,6 +1,11 @@
 <!-- Save as docs/guardrails/<name>-gdpr.md. Technical document: write it in English.
-     Fill every "Answer" with the client or with Alex. "Unknown" is a valid answer and
-     blocks the go decision until it is resolved. This is a working checklist, not legal advice. -->
+     Fill every "Answer" with the client or with Alex. This is a working checklist, not legal advice.
+     A question the client has not answered yet is written exactly:
+         PENDING CLIENT: <question> - asked on <date>
+     <date> is the day the question was sent to the client; if it has not been sent yet, write
+     "not yet". Never guess an answer. Any PENDING CLIENT makes the check NOT OK, so the report
+     Verdict cannot be GO; the summary to Alex lists each one as a question to send to the client.
+     Remove the line only when the answer is written in its place. "Unknown" is not a valid answer. -->
 
 # Personal data check — `<automation name>`
 
@@ -30,8 +35,8 @@ Date: … · Filled by: … · Client contact for data questions: …
 | Question | Answer |
 |---|---|
 | How long are `data/state.db` and `logs/` kept? Who deletes them, and how? | |
-| Who runs `uv run python -m core purge --older-than <days> --confirm`, and how often? (It deletes dry-run previews and erases the content of finished actions older than that. Old log files are deleted by hand.) | |
-| Are there old actions still waiting for a decision? (`purge` never touches them: reject or handle them first.) | |
+| Who runs `uv run python -m core purge --older-than <days> --confirm`, and how often? (It deletes dry-run previews and erases the content of finished actions (`executed`, `rejected`) older than that; the row, its key and its status stay. Without `--confirm` it only counts. Old log files in `logs/` are deleted by hand.) | |
+| Are there old actions still waiting for a decision? (`purge` never touches open actions (`pending`, `approved`, `ready`, `failed`, `executing`): reject or handle them first, then purge again.) | |
 | How long does the AI provider keep the data sent to it (see its current data-retention terms)? | |
 | What happens to the data when the mission ends? | |
 
@@ -68,6 +73,6 @@ Date: … · Filled by: … · Client contact for data questions: …
 
 ## Result
 
-- [ ] No "Unknown" left above
+- [ ] No "PENDING CLIENT" left above (count: …)
 - [ ] No sensitive data, or legal advice obtained
-- Decision: **OK / NOT OK** — reviewed by … on …
+- Decision: **OK / NOT OK** — any PENDING CLIENT means NOT OK — reviewed by … on …

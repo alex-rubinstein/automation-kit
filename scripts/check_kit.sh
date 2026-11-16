@@ -53,14 +53,20 @@ cat /tmp/check_kit_readme.$$
 problems=$((problems + $(wc -l < /tmp/check_kit_readme.$$)))
 rm -f /tmp/check_kit_readme.$$
 
-echo "5. No secret, and no .env file, anywhere in the kit"
+echo "5. No secret in what git tracks or would see, and no .env file git tracks or would see"
+# Only files git tracks, or that are untracked and NOT ignored. Ignored files (such as the
+# real template/.env of the person working on the kit) are neither listed nor read.
 pattern='sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|BEGIN [A-Z ]*PRIVATE KEY'
-if grep -rIlE "$pattern" . --exclude-dir=.git --exclude-dir=.venv --exclude=check_kit.sh \
-    --exclude=test_no_secrets.py 2>/dev/null | grep -q .; then
-  fail "a file looks like it contains a secret (run the grep of this script to find it)"
-fi
-if find . -name '.env' -not -path './.git/*' -not -path '*/.venv/*' | grep -q .; then
-  fail "a .env file exists inside the kit"
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  fail "the kit is not a git repository: check 5 needs git"
+else
+  if git ls-files --cached --others --exclude-standard | grep -E '(^|/)\.env$' | grep -q .; then
+    fail "a file named .env is tracked by git or not ignored (add it to .gitignore)"
+  fi
+  if git grep --untracked -IlE "$pattern" -- . ':(exclude)scripts/check_kit.sh' \
+      ':(exclude)template/tests/test_no_secrets.py' | grep -q .; then
+    fail "a tracked or unignored file looks like it contains a secret (run: git grep --untracked -IlE '<pattern of check 5>')"
+  fi
 fi
 
 echo "6. Nothing in the kit depends on one model name"
@@ -73,14 +79,29 @@ bash skills/guardrails-evals/check_copies.sh template > /tmp/check_kit_copies.$$
   || { cat /tmp/check_kit_copies.$$; fail "stale copies of guardrail test templates"; }
 rm -f /tmp/check_kit_copies.$$
 
+echo "8. Guardrails reports carry exactly one valid Verdict line"
+for file in skills/guardrails-evals/templates/guardrails-report.md template/docs/guardrails/*-report.md; do
+  [ -f "$file" ] || continue
+  [ "$(grep -cE '^Verdict:' "$file")" -eq 1 ] || fail "$file: needs exactly one line starting with 'Verdict:'"
+  grep -qxE 'Verdict: (GO|NO-GO|PENDING LIVE EVAL)' "$file" \
+    || fail "$file: the Verdict line must be exactly 'Verdict: GO', 'Verdict: NO-GO' or 'Verdict: PENDING LIVE EVAL'"
+  # A GO is impossible while the personal data check still has a PENDING CLIENT answer.
+  gdpr="${file%-report.md}-gdpr.md"
+  if grep -qx 'Verdict: GO' "$file" && [ -f "$gdpr" ] \
+      && grep 'PENDING CLIENT:' "$gdpr" | grep -qv '<question>'; then
+    fail "$file: Verdict GO but $gdpr still has PENDING CLIENT answers"
+  fi
+done
+
 if [ "${1:-}" = "--full" ]; then
-  echo "8. Template: tests, linter, guard proofs, guardrail templates"
+  echo "9. Template: tests, linter, guard proofs, guardrail templates"
   export PATH="$HOME/.local/bin:$PATH"
   ( cd template && uv run pytest -q >/dev/null 2>&1 ) || fail "template: pytest"
   ( cd template && uv run ruff check . >/dev/null 2>&1 ) || fail "template: ruff"
   ( cd template && uv run python tests/prove_guards.py >/dev/null 2>&1 ) || fail "template: prove_guards"
   ( cd template && uv run python ../scripts/check_guardrail_templates.py "$KIT" >/dev/null 2>&1 ) \
     || fail "guardrail test templates"
+  bash scripts/test_check_kit_env.sh >/dev/null 2>&1 || fail "scripts/test_check_kit_env.sh (test of check 5)"
 fi
 
 echo

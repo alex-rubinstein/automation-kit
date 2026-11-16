@@ -70,8 +70,16 @@ and tells you. Where to change it.*
 ## Your data
 
 *Which personal data is processed, where it is stored, how long it is kept, who can see
-it, what is sent to the AI provider. How old data is erased (the `purge` command: who
-runs it, how often, after how many days).*
+it, what is sent to the AI provider.*
+
+*How old data is erased: the command `uv run python -m core purge --older-than <days> --confirm`
+deletes the previews left by simulations and erases the content of finished actions
+(done or rejected) older than that number of days; the fact that they ran is kept.
+Without `--confirm` it only counts what it would erase. It never touches actions still
+waiting for a decision: someone must reject or handle them first, then run it again.
+Old files in the `logs/` folder are deleted by hand. Write who runs the command, how
+often (a monthly schedule line exists in `docs/recipes/scheduling.md`) and after how
+many days, as agreed in the personal data check.*
 
 ## If something goes wrong
 

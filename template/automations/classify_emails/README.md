@@ -57,8 +57,12 @@ Proof: `test_kill_switch_stops_everything`.
   their own key, so a live run never reuses a dry run's content; and a real run with
   `LLM_MODE=fake` is refused with a `ConfigError`. Set `LLM_MODE=live` for a real run.
 - Previews pile up in `data/state.db` after many dry runs. They cannot be approved or executed, but each
-  draft preview holds the sender address, and no purge command exists yet. Do not delete the file
-  (it holds the audit trail and the month's spending).
+  draft preview holds the sender address. `uv run python -m core purge --older-than <days> --confirm`
+  deletes the previews older than that and erases the content of finished actions (`executed`,
+  `rejected`); without `--confirm` it only counts. It never touches actions still open (`pending`,
+  `approved`, `ready`, `failed`, `executing`): reject or handle them, then purge again. Old files in
+  `logs/` are deleted by hand. Do not delete `state.db` itself (it holds the audit trail and the
+  month's spending).
 - When an `apply_label` row exists but is not `executed` (kill switch, failed label), the model is asked
   again and the draft follows the new category while the gate keeps the stored label.
 - The draft summary shows the message id, not the recipient or the subject; the full

@@ -24,3 +24,5 @@ dry-run rows at the start of a live run, needed a delete path in a store that ha
 Approvals cannot be rehearsed in a dry run: the preview says "would do after a human
 approval". Previews pile up in `data/state.db`; they are harmless. Code that looks for
 past work must check `status == "executed"` (as `classify_emails` does).
+
+Update: `uv run python -m core purge --older-than <days> --confirm` now deletes old previews.

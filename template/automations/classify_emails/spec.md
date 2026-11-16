@@ -150,7 +150,7 @@ have `type`, `status`, `payload`, `summary`, `idempotency_key`.
 
 | Field | Why needed | Sent to model? | Stored where | Kept how long |
 |---|---|---|---|---|
-| `sender` | address of the draft | no | draft payload in `data/state.db` | 90 days target; core has no purge yet (known limit); dry-run previews also hold the sender |
+| `sender` | address of the draft | no | draft payload in `data/state.db` | 90 days target, kept by `core purge --older-than 90 --confirm` (deletes dry-run previews, erases the content of finished actions; never touches open ones); dry-run previews also hold the sender |
 | `subject`, `body` | to classify | yes, cut to 500 / 10 000 chars | subject only, inside the draft subject | same |
 
 Nothing personal goes to logs. Fixtures and eval cases: invented data only.

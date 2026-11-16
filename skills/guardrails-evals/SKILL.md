@@ -118,7 +118,11 @@ automation's `README.md`, marked "measured on <date>".
 ### 7. Personal data and secrets → `docs/guardrails/<name>-gdpr.md`
 
 Fill [templates/gdpr-check.md](templates/gdpr-check.md) with Alex; never guess an
-answer about the client's data. Run `uv run pytest tests/test_no_secrets.py -q` and
+answer about the client's data. An answer that is not available yet is written
+`PENDING CLIENT: <question> - asked on <date>` (`<date>` = the day the question was sent
+to the client, or `not yet`). Any PENDING CLIENT makes the check NOT OK and the report
+Verdict cannot be GO. In your summary to Alex, list each one as a question to send to the
+client. Run `uv run pytest tests/test_no_secrets.py -q` and
 `git check-ignore .env` (it must print `.env`).
 
 ### 8. Kill switch → stop procedure in the automation README
@@ -130,9 +134,13 @@ root (`touch STOP`); delete it to resume. `test_kill_switch_stops_everything` is
 
 Fill [templates/guardrails-report.md](templates/guardrails-report.md). Re-run
 `uv run pytest automations/<name> -q` now and copy the real numbers. Add the known limits
-from the fault catalog that apply. End with GO, NO-GO or PENDING LIVE EVAL (every offline
-check passes, the eval with the real model has not run: this is not a GO), then give Alex a summary in `owner_language`:
-decision, what failed, what he must decide.
+from the fault catalog that apply. Put ONE machine-readable line right under the title:
+`Verdict: GO`, `Verdict: NO-GO` or `Verdict: PENDING LIVE EVAL` (exactly that spelling,
+alone on its line, nothing else on it). PENDING LIVE EVAL means every offline check
+passes and only the eval with the real model has not run: it is not a GO. Make the
+"Decision" section say the same thing. The Verdict cannot be GO while the GDPR check has
+a PENDING CLIENT. Then give Alex a summary in `owner_language`: decision, what failed,
+what he must decide, and each PENDING CLIENT as a question to send to the client.
 
 ## Light mode (hackathons)
 
@@ -168,4 +176,5 @@ decision, what failed, what he must decide.
 - [ ] The last file in `evals/results/` says `"passed": true` with `"llm_mode": "live"`
       (or the report explains the light-mode exception).
 - [ ] The GDPR check and the report exist, with no empty "Evidence" or "Answer" cell.
-- [ ] The report ends with GO or NO-GO, and Alex has received the summary.
+- [ ] The report has its `Verdict:` line (GO, NO-GO or PENDING LIVE EVAL), the same as its
+      Decision section, and Alex has received the summary.

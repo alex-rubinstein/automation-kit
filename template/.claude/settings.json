@@ -6,11 +6,21 @@
       "Read(/.env.production)",
       "Read(/.env.development)",
       "Read(/.env.staging)",
+      "Read(/.env.backup)",
+      "Read(/.env.[!e]*)",
+      "Read(/.env.e[!x]*)",
+      "Read(/.env.ex[!a]*)",
+      "Read(/.env.exa[!m]*)",
+      "Read(/.env.exam[!p]*)",
+      "Read(/.env.examp[!l]*)",
+      "Read(/.env.exampl[!e]*)",
+      "Read(/.env.example?*)",
       "Edit(/.env)",
       "Edit(/.env.local)",
       "Edit(/.env.production)",
       "Edit(/.env.development)",
-      "Edit(/.env.staging)"
+      "Edit(/.env.staging)",
+      "Edit(/.env.backup)"
     ]
   }
 }

@@ -42,9 +42,11 @@ While stopped, no action is executed and no model call is made.
 
 ## Protecting `.env`
 
-`.claude/settings.json` tells Claude Code not to read or edit `.env` and its usual
-variants (`.env.local`, `.env.production`...), wherever in the project it was started.
-`.env.example` stays readable: it holds names, never values. Deny rules reduce the risk but are **not airtight**: a shell command or a
+`.claude/settings.json` tells Claude Code not to read `.env` and every `.env.*` variant
+(`.env.local`, `.env.production`, `.env.backup`, any other name), and not to edit the usual
+ones, wherever in the project it was started. A deny rule cannot make an exception, so the
+`.env.*` part is written as patterns that skip the exact name `.env.example`, which stays
+readable: it holds names, never values. Deny rules reduce the risk but are **not airtight**: a shell command or a
 script can still read a file without naming it. While developing, use API keys with
 a spending limit set at the provider, so a leak costs little.
 

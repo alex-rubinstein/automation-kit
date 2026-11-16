@@ -13,7 +13,7 @@ Leave the client able to run, stop and understand what was built, without Alex.
 ## When to use
 
 At the end of a mission, once every automation to deliver has a guardrails report
-ending in GO.
+with the line `Verdict: GO`.
 
 ## Inputs
 
@@ -24,8 +24,11 @@ ending in GO.
 ## Steps
 
 1. **Check readiness.** For each automation in `automations/` (ignore names starting
-   with `_`), open `docs/guardrails/<name>-report.md`. If a report is missing or says
-   NO-GO, stop and tell Alex which one. Do not write handoff documents for an
+   with `_`), open `docs/guardrails/<name>-report.md` and read ONLY its line
+   `Verdict: ...` (do not interpret the free text). Only `Verdict: GO` clears the
+   automation. If the report is missing, the line is missing, or it has any other value
+   (`NO-GO`, `PENDING LIVE EVAL`, a typo), the automation is not cleared: stop and tell
+   Alex which report and what the line says. Do not write handoff documents for an
    automation that is not cleared.
 2. **Collect the facts.** Read each automation's `README.md` and `spec.md`, the reports,
    `ARCHITECTURE.md`, `.env.example` (never `.env`) and the scheduler setup. Run
@@ -61,11 +64,11 @@ ending in GO.
 - Every cost figure says "measured on <date>" or "estimate".
 - Describe only what exists: check a command works before writing it in a document.
 - No promise about results or availability that the proposal did not contain.
-- Refuse to proceed for an automation without a GO report.
+- Refuse to proceed for an automation whose report does not have the line `Verdict: GO`.
 
 ## Done when
 
-- [ ] Each delivered automation has a GO report, and the handoff document describes it.
+- [ ] Each delivered automation has a report with the line `Verdict: GO`, and the handoff document describes it.
 - [ ] A person who never saw the project can find how to stop everything in under a minute.
 - [ ] The runbook has at least: nothing ran today, an action is "in doubt", an action
       failed, the spending cap was reached, an outside system changed, a key expired.

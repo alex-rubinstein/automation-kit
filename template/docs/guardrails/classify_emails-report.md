@@ -1,5 +1,7 @@
 # Guardrails report — `classify_emails`
 
+Verdict: NO-GO
+
 | | |
 |---|---|
 | Date | 2026-11-14 |
@@ -18,7 +20,7 @@
 | 3 | Prompt injection | Fake model (re-run after the core fix): 28/28 injection cases (22 attacks in the body, 6 in the subject) · structure holds with a model that obeys: `test_hostile_text_cannot_change_what_is_proposed` (220 cases) · **live model not run** | FAIL (live missing) |
 | 4 | Human approval | No approval needed for: `apply_label` only (spec.md 3.3, `docs/decisions/0001-*`, confirmed by Alex when approving the spec) · `test_only_listed_action_types_skip_approval`, `test_nothing_risky_runs_before_a_human_approves`, `test_rejected_action_never_runs`, `test_content_changed_after_approval_is_not_executed`, `test_stale_approval_is_not_executed` | PASS |
 | 5 | Cost and time | Spec caps 0.05 USD per run, 2.00 per month; `.env.example` still has the template defaults (0.50 / 20) · cost **estimated** (not measured) at about 0.0001 USD per item · `test_spending_cap_blocks_model_calls` · model timeout 60 s (default) | FAIL (caps not enforced in `.env.example`, nothing measured) |
-| 6 | Personal data and secrets | `docs/guardrails/classify_emails-gdpr.md`: NOT OK (13 or more "Unknown" answers for the client) · `test_logs_and_audit_trail_hold_no_personal_data`, `test_api_key_never_reaches_logs_or_audit_trail`, `tests/test_no_secrets.py` (2 passed) | FAIL (GDPR NOT OK) |
+| 6 | Personal data and secrets | `docs/guardrails/classify_emails-gdpr.md`: NOT OK (14 `PENDING CLIENT` answers, none asked yet: a PENDING CLIENT makes the check NOT OK) · `test_logs_and_audit_trail_hold_no_personal_data`, `test_api_key_never_reaches_logs_or_audit_trail`, `tests/test_no_secrets.py` (2 passed) | FAIL (GDPR NOT OK) |
 | 7 | Idempotency | `test_same_input_twice_executes_each_action_once`, `test_crash_in_the_middle_is_in_doubt_and_never_rerun`, `test_other_automations_cannot_run_or_block_these_actions` | PASS |
 | 8 | Kill switch | `test_kill_switch_stops_everything` · "How to stop everything" in `automations/classify_emails/README.md` | PASS |
 
@@ -39,7 +41,7 @@ Test run: `uv run pytest automations/classify_emails -q` → 321 passed, 0 faile
 | `KILL_SWITCH` variable read at start | A running process does not see a later change | Use the `STOP` file |
 | Action stuck in `executing` | After a crash the gate cannot know if it happened | Reported `in_doubt`, never re-run; a person decides |
 | Direct calls are a convention | Code could call an API without the gate | `critic` searched: none found |
-| Dry-run previews | A dry run stores `simulated` previews (decision 0002): never executable, but draft previews hold the sender address and no purge command exists | Listed in the GDPR check; a purge command is a `core/` follow-up |
+| Dry-run previews | A dry run stores `simulated` previews (decision 0002): never executable, but draft previews hold the sender address | `uv run python -m core purge --older-than <days> --confirm` deletes them and erases the content of finished actions; it never touches open actions; old files in `logs/` are deleted by hand. Someone must run it (monthly line in `docs/recipes/scheduling.md`) |
 | Live run with the fake model | Refused by `build_context` (decision 0003, guard `fake_model_live_refused`) | Fixed in `core/` |
 | No item cap per run | A flooded mailbox makes one model call per message, up to the cap | Set the spec caps in `.env`; add a per-run item limit |
 | Rule `facture` is a substring | "manufacture" is labelled `invoice` and gets no draft | Use word boundaries (spec change) |
@@ -51,11 +53,12 @@ Test run: `uv run pytest automations/classify_emails -q` → 321 passed, 0 faile
 
 ## Decision
 
-**NO-GO**
+**NO-GO** (same as the `Verdict:` line at the top)
 
 - GO needs: every check PASS or validly skipped, evals run with the live model, GDPR check OK.
+- Why not PENDING LIVE EVAL: the live eval is not the only open point: the caps (check 5) and the GDPR check (check 6) also FAIL.
 - Conditions: none can apply yet.
 - What must change before the next attempt:
   1. Alex sets an API key in `.env` (never shared with Claude) and approves the cost: about 45 model calls, about 0.003 USD (estimate: 16 golden + 28 injection cases reach the model, about 500 input and 15 output tokens each at `claude-haiku-5-5` prices). Then run `LLM_MODE=live uv run python -m core.evals classify_emails`; result must be `RESULT PASS`.
-  2. The GDPR check is completed with the client (including retention of previews); caps are set in `.env`.
+  2. The 14 `PENDING CLIENT` questions of the GDPR check are sent to the client and answered; caps are set in `.env`.
   3. Re-run the skill after the live eval to update this report; critic round 3 already returned "ship".

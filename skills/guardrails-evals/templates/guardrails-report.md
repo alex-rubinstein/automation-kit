@@ -1,8 +1,13 @@
 <!-- Save as docs/guardrails/<name>-report.md. Technical document: write it in English.
      One line per check. "Evidence" must name a test, a file or a command output that
-     exists. Never write PASS from memory: run the command, then copy the result. -->
+     exists. Never write PASS from memory: run the command, then copy the result.
+     The line right under the title is the ONLY thing other tools read (the handoff skill,
+     scripts/check_kit.sh). It must be alone on its line, with exactly one of these three
+     values: GO, NO-GO, PENDING LIVE EVAL. Keep it equal to the "Decision" section below. -->
 
 # Guardrails report — `<automation name>`
+
+Verdict: NO-GO
 
 | | |
 |---|---|
@@ -48,11 +53,12 @@ golden set does not contain).
 
 ## Decision
 
-**GO / NO-GO / PENDING LIVE EVAL**
+**<the same value as the Verdict line at the top: GO, NO-GO or PENDING LIVE EVAL>**
 
 - PENDING LIVE EVAL: every other check passes, but the eval with the real model has not
   run (no API key or no agreement on its cost). Nothing may go live in this state.
 
-- GO needs: every check PASS or validly skipped, evals run with the live model, GDPR check OK.
+- GO needs: every check PASS or validly skipped, evals run with the live model, GDPR check OK
+  (a single `PENDING CLIENT` in the GDPR check means NOT OK, so the Verdict cannot be GO).
 - Conditions attached to a GO (for example "one run at a time", "first week in dry run"): …
 - If NO-GO, what must change before the next attempt: …

@@ -36,7 +36,7 @@ Nothing here is hidden behaviour: each limit is either tested as such or written
 
 | Limit | At 10× the volume | Fix |
 |---|---|---|
-| `purge` must be run by someone or by a schedule; it does not run by itself. | More data kept too long if forgotten. | The monthly cron line of `docs/recipes/scheduling.md`. |
+| `purge --older-than <days> --confirm` must be run by someone or by a schedule; it does not run by itself, and without `--confirm` it only counts. | More data kept too long if forgotten. | The monthly cron line of `docs/recipes/scheduling.md`. |
 | `purge` does not touch actions still waiting for a person, the audit trail, the list of inputs already seen, the approver names, or the files in `logs/`. | Old waiting actions pile up. | Reject or handle old actions first; delete old log files by hand. |
 | Masking covers email addresses, phone numbers and IBANs, not names or postal addresses; a date or a long number can be masked by mistake. | Same. | Log identifiers, never content; summaries without personal data (critic check). |
 | What is sent to the model goes to the provider, under its own retention terms. | Same. | Send only the fields needed; state it in the GDPR check and the handoff. |
