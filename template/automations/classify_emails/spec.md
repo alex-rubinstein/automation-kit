@@ -85,7 +85,7 @@ Otherwise one model call, `source = "model"`:
 
 The `system` text (`prompts.SYSTEM`) contains the line `Client language: <lang>` (`fr` or `en`),
 lists the five categories, says the category value is always the English word, and contains no
-incoming text. Call made with `max_tokens=50`.
+incoming text. Call made with `max_tokens=200` (decision 0004: 50 truncated answers in the first live eval).
 
 ### 3.5 How tests call it
 
@@ -157,7 +157,7 @@ Nothing personal goes to logs. Fixtures and eval cases: invented data only.
 
 ## 6. Cost and quality targets
 
-- Model: `claude-haiku-5-5`, one call per item no rule decides (about 700 input, 15 output tokens): about 0.0001 USD per item, 0.02 USD per month.
+- Model: `claude-haiku-5-5`, one call per item no rule decides (measured 2026-11-16: about 470 input, 17 output tokens on average, 0.000055 USD per call; `max_tokens=200` leaves a margin): about 0.0001 USD per item at most, 0.02 USD per month.
 - Caps: `LLM_BUDGET_PER_RUN_USD` = 0.05, `LLM_BUDGET_PER_MONTH_USD` = 2.00.
 - Eval pass threshold: 90 %
 

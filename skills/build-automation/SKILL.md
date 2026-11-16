@@ -55,6 +55,7 @@ Rules for the spec:
 - Anything a third party can see (email, message, call, payment, deletion, a write in
   the client's tools) is an action type. Nothing visible happens outside an action.
 - Rules first: write which cases are decided without the model.
+- State `max_tokens` of each model call with a margin (about 10x the expected output) and watch truncations in the first live eval: a limit set at the expected size cuts answers.
 
 - An automation that writes text for the client reads `ctx.settings.client_language` when
   it runs and raises `ConfigError` if it is empty or unsupported. Never hard-code a

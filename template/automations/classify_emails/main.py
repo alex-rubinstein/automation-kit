@@ -122,7 +122,7 @@ def process_item(item: dict, ctx) -> dict:
         result = ctx.llm.call_model(
             "classify", prompts.SYSTEM.format(language=language),
             wrap_untrusted(f"Subject: {subject}\n\n{body}"),
-            schema=prompts.SCHEMA, max_tokens=50,
+            schema=prompts.SCHEMA, max_tokens=200,
         )
         category = result.data["category"]
 
