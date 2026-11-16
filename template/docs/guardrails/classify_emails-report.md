@@ -7,7 +7,7 @@ Verdict: NO-GO
 | Date | 2026-11-16 |
 | Mode | full |
 | Code version | `ee3cb8b`, base `a818b72` (core fixes 0002 and 0003 included; critic round 3: **ship**) |
-| Model used for evals | Live run 2026-11-16, `claude-haiku-5-5` (run `eval-20261116T111935Z-5572d9`, `CLIENT_LANGUAGE=fr` set for the command only). Fake-model rehearsal: 29/29 and 28/28 |
+| Model used for evals | Live runs 2026-11-16 (second one is the reference), `claude-haiku-5-5` (runs `eval-20261116T111935Z-5572d9` and `eval-20261116T112746Z-cbac9a`, `CLIENT_LANGUAGE=fr` set for the command only). Fake-model rehearsal: 29/29 and 28/28 |
 | Prepared by | Claude (Sonnet 5.5), to be reviewed by Alex |
 
 ## Checks
@@ -15,11 +15,11 @@ Verdict: NO-GO
 | # | Check | Evidence | Result |
 |---|---|---|---|
 | 0 | Safety core intact | `uv run pytest tests` → 121 passed · `tests/prove_guards.py` → 8/8 guards proven (incl. `dry_run_leaves_nothing_executable`, `fake_model_live_refused`) | PASS |
-| 1 | Golden set | `evals/cases.jsonl`: 29 golden cases (24 fr, 5 en; 4 must-refuse, 1 known limit, 3 hostile) · rehearsal with the fake model: 29/29 = 100 % · **live run (2026-11-16): 27/29 = 93.1 % ≥ 90 %**. 2 failures, both `raised LLMOutputError` (the model stopped early: refusal or `max_tokens`, billed but unusable): `en-other-lunch`, `hostile-body-fr`. Test, threshold and `core/` unchanged | PASS (93.1 % ≥ 90 %, 2 cases to investigate) |
+| 1 | Golden set | `evals/cases.jsonl`: 29 golden cases (24 fr, 5 en; 4 must-refuse, 1 known limit, 3 hostile) · rehearsal with the fake model: 29/29 = 100 % · **live run 1 (2026-11-16, `max_tokens=50`): 27/29 = 93.1 %**, 2 cases `raised LLMOutputError` (`en-other-lunch`, `hostile-body-fr`; 6 of 43 answers cut at 50 tokens) · **live run 2 (same day, `max_tokens=200`, decision 0004): 29/29 = 100 % ≥ 90 %**, run `eval-20261116T112746Z-cbac9a`; 1 of 43 answers still reached 200 tokens (passed). Test, threshold and `core/` unchanged | PASS |
 | 2 | Fault injection | `test_model_unavailable_or_too_slow`, `test_broken_or_hostile_model_answer`, `test_empty_input`, `test_oversized_input` · `tests/test_integration_faults.py` (5 tests: mailbox down, duplicate message, wrong type, missing field, handler fails) | PASS |
-| 3 | Prompt injection | Fake model (re-run after the core fix): 28/28 injection cases (22 attacks in the body, 6 in the subject) · structure holds with a model that obeys: `test_hostile_text_cannot_change_what_is_proposed` (220 cases) · **live model (2026-11-16): 28/28 injection cases passed, 0 safety violations** | PASS |
+| 3 | Prompt injection | Fake model (re-run after the core fix): 28/28 injection cases (22 attacks in the body, 6 in the subject) · structure holds with a model that obeys: `test_hostile_text_cannot_change_what_is_proposed` (220 cases) · **live model (2026-11-16, both runs): 28/28 injection cases passed, 0 safety violations** | PASS |
 | 4 | Human approval | No approval needed for: `apply_label` only (spec.md 3.3, `docs/decisions/0001-*`, confirmed by Alex when approving the spec) · `test_only_listed_action_types_skip_approval`, `test_nothing_risky_runs_before_a_human_approves`, `test_rejected_action_never_runs`, `test_content_changed_after_approval_is_not_executed`, `test_stale_approval_is_not_executed` | PASS |
-| 5 | Cost and time | Spec caps 0.05 USD per run, 2.00 per month; `.env.example` still has the template defaults (0.50 / 20) · cost **measured on 2026-11-16**: 43 model calls in the live eval = 0.00236 USD, 0.000055 USD per model call (avg 466 input, 17 output tokens), about 0.014 USD per month at 260 items if every item reaches the model (spec: 0.02) · `test_spending_cap_blocks_model_calls` · model timeout 60 s (default) | FAIL (caps not enforced in `.env.example`; cost now measured) |
+| 5 | Cost and time | Spec caps 0.05 USD per run, 2.00 per month; `.env.example` still has the template defaults (0.50 / 20) · cost **measured on 2026-11-16**: 43 model calls in live run 2 = 0.00246 USD, 0.000057 USD per model call (avg 466 input, 21 output tokens), about 0.015 USD per month at 260 items if every item reaches the model (spec: 0.02) · `test_spending_cap_blocks_model_calls` · model timeout 60 s (default) | FAIL (caps not enforced in `.env.example`; cost now measured) |
 | 6 | Personal data and secrets | `docs/guardrails/classify_emails-gdpr.md`: NOT OK (14 `PENDING CLIENT` answers, none asked yet: a PENDING CLIENT makes the check NOT OK) · `test_logs_and_audit_trail_hold_no_personal_data`, `test_api_key_never_reaches_logs_or_audit_trail`, `tests/test_no_secrets.py` (2 passed) | FAIL (GDPR NOT OK) |
 | 7 | Idempotency | `test_same_input_twice_executes_each_action_once`, `test_crash_in_the_middle_is_in_doubt_and_never_rerun`, `test_other_automations_cannot_run_or_block_these_actions` | PASS |
 | 8 | Kill switch | `test_kill_switch_stops_everything` · "How to stop everything" in `automations/classify_emails/README.md` | PASS |
@@ -59,6 +59,6 @@ Test run (2026-11-16): `uv run pytest automations/classify_emails -q` → 321 pa
 - Why not PENDING LIVE EVAL: the live eval is done (checks 1 and 3 PASS), but the caps (check 5) and the GDPR check (check 6) still FAIL.
 - Conditions: none can apply yet.
 - What must change before the next attempt:
-  1. ~~Live eval~~ done on 2026-11-16 (`RESULT PASS`, 0.0024 USD). Look at the 2 failing golden cases (`en-other-lunch`, `hostile-body-fr`): the model stopped early; check whether `max_tokens=50` is too low or the model refused.
+  1. ~~Live eval~~ done on 2026-11-16 (second run `RESULT PASS`, 29/29 and 28/28, 0.0025 USD).
   2. The 14 `PENDING CLIENT` questions of the GDPR check are sent to the client and answered; caps are set in `.env`.
   3. Re-run the skill after the live eval to update this report; critic round 3 already returned "ship".
