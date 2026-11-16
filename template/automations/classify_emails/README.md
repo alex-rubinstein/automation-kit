@@ -37,8 +37,8 @@ Without credentials the dry run uses a crude keyword stand-in for the model and 
 
 ## Cost
 
-Estimated (not yet measured with the real model): about 0.0001 USD per message that reaches the model (model `claude-haiku-5-5`),
-about 0.02 USD a month for 260 messages. The spec asks for caps of 0.05 USD per run and
+Measured on 2026-11-16 (live eval, 43 model calls, model `claude-haiku-5-5`): 0.00236 USD in total, about 0.000055 USD per message that reaches the model,
+about 0.014 USD a month for 260 messages (upper bound: every message reaches the model). The spec estimate was 0.0001 and 0.02. The spec asks for caps of 0.05 USD per run and
 2.00 USD per month: set `LLM_BUDGET_PER_RUN_USD` and `LLM_BUDGET_PER_MONTH_USD` in `.env`
 (the template defaults are higher).
 
