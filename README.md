@@ -47,6 +47,21 @@ automatisation) → guardrails → handoff ; **hackathon** = sprint → scaffold
 `guardrails-evals light`. Les 3 agents (`critic`, `test-writer`, `explainer`) sont appelés
 par les skills, et vous pouvez les demander : « utilise l'agent explainer sur ce fichier ».
 
+## Où fonctionnent les skills
+
+- Les 7 skills et les 3 agents fonctionnent dans **l'onglet Code de Claude**, dans **n'importe
+  quel dossier**, une fois `./install.sh` lancé (il crée des liens dans `~/.claude/skills` et
+  `~/.claude/agents`). Vérifier avec `ls -l ~/.claude/skills`, puis ouvrir une **nouvelle**
+  session : une session déjà ouverte ne recharge pas les skills.
+- **Le dossier du kit doit rester à sa place** : ce sont des liens vers lui. S'il bouge,
+  relancer `./install.sh` depuis le nouvel emplacement.
+- `mission-kickoff`, `scope-and-quote` et `hackathon-sprint` marchent dans n'importe quel dossier
+  et y écrivent leurs documents. `build-automation`, `guardrails-evals` et `handoff` exigent un
+  projet créé par `project-scaffold`. `project-scaffold` ne se lance que si vous tapez la commande.
+- Pour être sûr qu'un skill s'exécute, tapez `/` puis son nom ; Claude peut aussi le choisir seul
+  d'après sa description, sans garantie.
+- Nom de dossier de mission : simple, sans `/` ni `:`, hors iCloud (ex. `~/Projects/atelier-lumen`).
+
 ## Ce qui est garanti, et ce qui ne l'est pas
 
 - Simulation par défaut ; une exécution réelle demande deux interrupteurs (`DRY_RUN=false` et `--live`).
