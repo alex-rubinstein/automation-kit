@@ -1,7 +1,7 @@
 # Project rules (read at the start of every session)
 
 This project was created with automation-kit. It holds automations for one client.
-The owner, Alex, is a beginner-to-intermediate programmer: he must always be able to
+The owner, Alex, is a strategy consultant who builds with AI: he must always be able to
 understand and change this code himself.
 
 ## Mission

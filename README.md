@@ -93,3 +93,5 @@ scripts/check_kit.sh --full   # + tests, style et preuve des gardes du projet mo
 Règles du dépôt : fichiers techniques en anglais, aucun fichier Markdown ou Python au-delà de
 200 lignes, un `README.md` par dossier, aucun secret, et le fichier `.env` n'est jamais lu ni
 versionné.
+
+Licence : MIT (voir `LICENSE`).
